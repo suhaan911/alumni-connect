@@ -1,0 +1,71 @@
+import NotificationBell from "./NotificationBell";
+import ThemeToggle from "./ThemeToggle";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
+  User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+
+const menus = {
+  student: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/find-alumni", label: "Find Alumni", icon: Search },
+    { to: "/recommendations", label: "Matches", icon: Sparkles },
+    { to: "/my-requests", label: "Requests", icon: Send },
+    { to: "/messages", label: "Messages", icon: MessageSquare },
+    { to: "/opportunities", label: "Opportunities", icon: Briefcase },
+    { to: "/profile", label: "Profile", icon: User },
+  ],
+  alumni: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/incoming-requests", label: "Requests", icon: Inbox },
+    { to: "/messages", label: "Messages", icon: MessageSquare },
+    { to: "/my-postings", label: "My Postings", icon: PlusSquare },
+    { to: "/profile", label: "Profile", icon: User },
+  ],
+  admin: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/verification", label: "Verification", icon: ShieldCheck },
+    { to: "/moderation", label: "Moderation", icon: FileWarning },
+  ],
+};
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const handleLogout = () => { logout(); navigate("/"); };
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="logo"><GraduationCap size={26} /> AlumniConnect</div>
+        <nav className="nav-list">
+          {menus[user.role].map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}>
+              <Icon size={19} /> <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button className="nav-link logout" onClick={handleLogout}>
+          <LogOut size={19} /> <span>Logout</span>
+        </button>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+         <strong>Welcome, {user.name.split(" ")[0]} 👋</strong>
+          <div className="topbar-right">
+            <NotificationBell />  
+            <ThemeToggle />
+            <div className="user-chip">
+              <div className="avatar">{user.name[0]}</div>
+              <div><span>{user.name}</span><small>{user.role}</small></div>
+            </div>
+          </div>
+        </header>
+        <main className="content"><Outlet /></main>
+      </div>
+    </div>
+  );
+}

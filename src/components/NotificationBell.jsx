@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bell } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useData } from "../context/DataContext";
+
+export default function NotificationBell() {
+  const { user, users } = useAuth();
+  const { requests, alumni, students } = useData();
+  const navigate = useNavigate();
+  const ref = useRef(null);
+  const storeKey = `ac_seen_${user.id}`;
+
+  const [open, setOpen] = useState(false);
+  const [fresh, setFresh] = useState([]);
+  const [seen, setSeen] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storeKey) || "[]"); } catch { return []; }
+  });
+
+  const items = useMemo(() => {
+    let list = [];
+    if (user.role === "student") {
+      const verbs = { accepted: "accepted your request", declined: "declined your request", completed: "marked your mentorship as completed" };
+      list = requests
+        .filter((r) => r.studentId === user.id && r.status !== "pending")
+        .sort((a, b) => b.id - a.id)
+        .map((r) => ({
+          key: `req-${r.id}-${r.status}`,
+          text: `${alumni.find((a) => a.id === r.alumniId)?.name || "An alumnus"} ${verbs[r.status]}`,
+          sub: r.topic,
+          to: r.status === "accepted" ? `/messages?req=${r.id}` : "/my-requests",
+        }));
+    } else if (user.role === "alumni") {
+      list = requests
+        .filter((r) => r.alumniId === user.id && r.status === "pending")
+        .sort((a, b) => b.id - a.id)
+        .map((r) => ({
+          key: `req-${r.id}-pending`,
+          text: `${students.find((s) => s.id === r.studentId)?.name || "A student"} sent you a request`,
+          sub: r.topic,
+          to: "/incoming-requests",
+        }));
+    } else {
+      list = users
+        .filter((u) => u.role === "alumni" && u.status === "pending")
+        .map((u) => ({ key: `ver-${u.id}`, text: `${u.name} is waiting for verification`, sub: u.company || "Alumni account", to: "/verification" }));
+    }
+    return list.slice(0, 6);
+  }, [user, users, requests, alumni, students]);
+
+  const unseen = items.filter((i) => !seen.includes(i.key)).length;
+
+  const toggle = () => {
+    if (!open) {
+      setFresh(items.filter((i) => !seen.includes(i.key)).map((i) => i.key));
+      const all = [...new Set([...seen, ...items.map((i) => i.key)])];
+      setSeen(all);
+      localStorage.setItem(storeKey, JSON.stringify(all));
+    }
+    setOpen((o) => !o);
+  };
+
+  useEffect(() => {
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+
+  return (
+    <div className="bell-wrap" ref={ref}>
+      <button className="icon-btn" onClick={toggle} aria-label="Notifications">
+        <Bell size={19} />
+        {unseen > 0 && <span className="bell-badge">{unseen}</span>}
+      </button>
+      {open && (
+        <div className="notif-panel">
+          <div className="notif-head">Notifications</div>
+          {items.length === 0 ? (
+            <div className="notif-empty">You're all caught up 🎉</div>
+          ) : (
+            items.map((i) => (
+              <button
+                key={i.key}
+                className={"notif-item" + (fresh.includes(i.key) ? " fresh" : "")}
+                onClick={() => { setOpen(false); navigate(i.to); }}
+              >
+                <strong>{i.text}</strong>
+                <small>{i.sub}</small>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
