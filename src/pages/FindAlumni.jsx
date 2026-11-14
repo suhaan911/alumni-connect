@@ -8,7 +8,6 @@ import { INDUSTRIES } from "../data/constants";
 
 export default function FindAlumni() {
   const { alumni } = useData();
-  const [params] = useSearchParams();
   const [q, setQ] = useState("");
   const [skill, setSkill] = useState("");
   const [industry, setIndustry] = useState("");

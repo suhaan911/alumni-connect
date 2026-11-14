@@ -15,7 +15,7 @@ export default function Login() {
     const res = login(email.trim(), password);
     if (!res.ok) return setError(res.error);
     const u = res.user;
-    navigate(u.role === "alumni" && u.status === "pending" ? "/pending" : "/dashboard");
+    navigate(u.role === "alumni" && u.status !== "verified" ? "/pending" : "/dashboard");
   };
 
   return (

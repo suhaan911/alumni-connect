@@ -1,11 +1,11 @@
-import NotificationBell from "./NotificationBell";
-import ThemeToggle from "./ThemeToggle";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
   User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "./ThemeToggle";
+import NotificationBell from "./NotificationBell";
 
 const menus = {
   student: [
@@ -54,9 +54,9 @@ export default function Layout() {
 
       <div className="main">
         <header className="topbar">
-         <strong>Welcome, {user.name.split(" ")[0]} 👋</strong>
+          <strong>Welcome, {user.name.split(" ")[0]} 👋</strong>
           <div className="topbar-right">
-            <NotificationBell />  
+            <NotificationBell />
             <ThemeToggle />
             <div className="user-chip">
               <div className="avatar">{user.name[0]}</div>
