@@ -1,23 +1,37 @@
 import { useState } from "react";
-import { Building2, Search, SearchX, Send, X } from "lucide-react";
+import { Bookmark, Building2, Eye, Search, SearchX, Send, X } from "lucide-react";
 import Avatar from "../components/Avatar";
 import EmptyState from "../components/EmptyState";
 import InviteModal from "../components/InviteModal";
+import AlumniProfileModal from "../components/AlumniProfileModal";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
+import { useToast } from "../context/ToastContext";
 import { INDUSTRIES } from "../data/constants";
 import { CLASSES, GUEST_LABELS, classifyAlumni, guestStatus } from "../data/faculty";
 
 const ORDER = { available: 0, limited: 1, unavailable: 2 };
 
 export default function GuestFinder() {
-  const { alumni } = useData();
+  const { user } = useAuth();
+  const { alumni, shortlist, toggleShortlist } = useData();
+  const { toast } = useToast();
   const [q, setQ] = useState("");
   const [avail, setAvail] = useState("");
   const [cls, setCls] = useState("all");
   const [industry, setIndustry] = useState("");
   const [year, setYear] = useState("");
+  const [onlySaved, setOnlySaved] = useState(false);
   const [selected, setSelected] = useState([]);
   const [inviting, setInviting] = useState(null);
+  const [viewing, setViewing] = useState(null);
+
+  const isSaved = (id) => shortlist.some((s) => s.facultyId === user.id && s.alumniId === id);
+  const save = (a) => {
+    const was = isSaved(a.id);
+    toggleShortlist(user.id, a.id);
+    toast(was ? `Removed ${a.name} from shortlist` : `${a.name} added to shortlist`);
+  };
 
   const all = alumni
     .filter((a) => a.verified)
@@ -30,6 +44,7 @@ export default function GuestFinder() {
     if (avail && a.guest !== avail) return false;
     if (industry && a.industry !== industry) return false;
     if (year && String(a.gradYear) !== year) return false;
+    if (onlySaved && !isSaved(a.id)) return false;
     return true;
   });
   const results = base
@@ -37,8 +52,8 @@ export default function GuestFinder() {
     .sort((a, b) => ORDER[a.guest] - ORDER[b.guest] || b.experience - a.experience);
 
   const countCls = (k) => (k === "all" ? base.length : base.filter((a) => a.cls === k).length);
-  const hasFilters = q || avail || industry || year || cls !== "all";
-  const clear = () => { setQ(""); setAvail(""); setIndustry(""); setYear(""); setCls("all"); };
+  const hasFilters = q || avail || industry || year || onlySaved || cls !== "all";
+  const clear = () => { setQ(""); setAvail(""); setIndustry(""); setYear(""); setCls("all"); setOnlySaved(false); };
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const selectedAlumni = all.filter((a) => selected.includes(a.id));
 
@@ -72,6 +87,9 @@ export default function GuestFinder() {
           <option value="">Any batch</option>
           {years.map((y) => <option key={y}>{y}</option>)}
         </select>
+        <button className={"btn btn-sm " + (onlySaved ? "btn-primary" : "btn-outline")} onClick={() => setOnlySaved((v) => !v)}>
+          <Bookmark size={15} /> Shortlisted only
+        </button>
         {hasFilters && <button className="btn btn-outline btn-sm" onClick={clear}>Clear</button>}
       </div>
 
@@ -85,10 +103,15 @@ export default function GuestFinder() {
         <div className="grid-cards">
           {results.map((a, i) => {
             const off = a.guest === "unavailable";
+            const saved = isSaved(a.id);
             return (
               <div key={a.id}
                 className={"card guest-card" + (selected.includes(a.id) ? " selected" : "") + (off ? " dim" : "")}
                 style={{ animationDelay: `${Math.min(i, 10) * 0.05}s` }}>
+                <button className={"bookmark-btn" + (saved ? " on" : "")} onClick={() => save(a)}
+                  aria-label={saved ? "Remove from shortlist" : "Add to shortlist"} title={saved ? "Remove from shortlist" : "Add to shortlist"}>
+                  <Bookmark size={19} fill={saved ? "currentColor" : "none"} />
+                </button>
                 <input type="checkbox" className="select-check" aria-label={`Select ${a.name}`}
                   checked={selected.includes(a.id)} disabled={off} onChange={() => toggle(a.id)} />
                 <div className="alumni-card-head">
@@ -111,8 +134,11 @@ export default function GuestFinder() {
                   {a.industry} · Class of {a.gradYear} · {a.experience} yrs experience
                 </p>
                 <div className="card-actions">
+                  <button className="btn btn-outline btn-sm" onClick={() => setViewing(a)}>
+                    <Eye size={15} /> View profile
+                  </button>
                   <button className="btn btn-primary btn-sm" disabled={off} onClick={() => setInviting([a])}>
-                    <Send size={15} /> {off ? "Not available" : "Invite as guest"}
+                    <Send size={15} /> {off ? "Unavailable" : "Invite"}
                   </button>
                 </div>
               </div>
@@ -127,6 +153,16 @@ export default function GuestFinder() {
           <button className="btn btn-primary btn-sm" onClick={() => setInviting(selectedAlumni)}>Invite selected</button>
           <button className="btn btn-outline btn-sm" onClick={() => setSelected([])}><X size={14} /> Clear</button>
         </div>
+      )}
+
+      {viewing && (
+        <AlumniProfileModal
+          alumnus={viewing}
+          saved={isSaved(viewing.id)}
+          onToggleSave={() => save(viewing)}
+          onInvite={(a) => { setViewing(null); setInviting([a]); }}
+          onClose={() => setViewing(null)}
+        />
       )}
 
       {inviting && (

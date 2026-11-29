@@ -11,6 +11,7 @@ import Register from "./pages/Register";
 import Pending from "./pages/Pending";
 import DashboardHome from "./pages/DashboardHome";
 import Profile from "./pages/Profile";
+import Account from "./pages/Account";
 import FindAlumni from "./pages/FindAlumni";
 import AlumniDetail from "./pages/AlumniDetail";
 import Recommendations from "./pages/Recommendations";
@@ -22,8 +23,11 @@ import MyPostings from "./pages/MyPostings";
 import Verification from "./pages/Verification";
 import Moderation from "./pages/Moderation";
 import GuestFinder from "./pages/GuestFinder";
+import Shortlist from "./pages/Shortlist";
 import FacultyInvitations from "./pages/FacultyInvitations";
 import GuestInvitations from "./pages/GuestInvitations";
+import ManageFaculty from "./pages/ManageFaculty";
+import AdminInvitations from "./pages/AdminInvitations";
 
 const guard = (roles, el) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
 
@@ -42,6 +46,7 @@ export default function App() {
 
                 <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                   <Route path="/dashboard" element={<DashboardHome />} />
+                  <Route path="/account" element={<Account />} />
                   <Route path="/profile" element={guard(["student", "alumni"], <Profile />)} />
                   <Route path="/messages" element={guard(["student", "alumni"], <Messages />)} />
 
@@ -59,11 +64,14 @@ export default function App() {
 
                   {/* Faculty */}
                   <Route path="/guest-finder" element={guard(["faculty"], <GuestFinder />)} />
+                  <Route path="/shortlist" element={guard(["faculty"], <Shortlist />)} />
                   <Route path="/invitations" element={guard(["faculty"], <FacultyInvitations />)} />
 
                   {/* Admin */}
                   <Route path="/verification" element={guard(["admin"], <Verification />)} />
                   <Route path="/moderation" element={guard(["admin"], <Moderation />)} />
+                  <Route path="/manage-faculty" element={guard(["admin"], <ManageFaculty />)} />
+                  <Route path="/guest-overview" element={guard(["admin"], <AdminInvitations />)} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />

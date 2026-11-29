@@ -468,3 +468,32 @@ a.mini-row:hover{background:var(--bg)}
 .meta-row span{display:inline-flex;align-items:center;gap:6px}
 .select-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:0 14px 40px rgba(0,0,0,.28);z-index:50;animation:popIn .2s ease}
 @media(max-width:800px){.select-bar{bottom:84px;width:calc(100% - 28px);justify-content:space-between}}
+
+/* ================= Shortlist, profile view, accounts ================= */
+a.user-chip{color:inherit;border-radius:12px;padding:4px 8px;transition:background .15s}
+a.user-chip:hover{background:var(--bg)}
+
+.bookmark-btn{position:absolute;top:12px;right:46px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:none;background:transparent;color:var(--muted);transition:transform .15s,color .15s}
+.bookmark-btn:hover{transform:scale(1.15);color:var(--primary)}
+.bookmark-btn.on{color:#f59e0b}
+.guest-card .alumni-meta{padding-right:70px}
+
+.modal.profile-modal{max-width:680px}
+.profile-head{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.profile-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:14px 0}
+.profile-stat{padding:12px;border-radius:12px;background:var(--bg);text-align:center}
+.profile-stat strong{display:block;font-size:1.3rem;color:var(--primary)}
+.profile-stat span{font-size:.78rem;color:var(--muted)}
+.profile-section{margin-top:16px}
+.profile-section h4{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+.history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.history-row:last-child{border-bottom:none}
+
+.note-input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:.88rem;background:var(--card);color:var(--text)}
+.note-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(79,70,229,.12)}
+
+.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.cred-box{padding:14px;border-radius:12px;background:var(--bg);font-family:monospace;line-height:1.9;margin:12px 0;word-break:break-all}
+.input-row{display:flex;gap:8px}
+.input-row input{flex:1;min-width:0}
+.field input:disabled{opacity:.6;cursor:not-allowed}

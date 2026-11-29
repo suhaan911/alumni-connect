@@ -1,8 +1,8 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
   User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
-  Award, Mail,
+  Award, Mail, Bookmark, UserCog,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -29,12 +29,17 @@ const menus = {
   faculty: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/guest-finder", label: "Find Guests", icon: Award },
+    { to: "/shortlist", label: "Shortlist", icon: Bookmark },
     { to: "/invitations", label: "Invitations", icon: Mail },
+    { to: "/account", label: "Profile", icon: User },
   ],
   admin: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/verification", label: "Verification", icon: ShieldCheck },
     { to: "/moderation", label: "Moderation", icon: FileWarning },
+    { to: "/manage-faculty", label: "Faculty", icon: UserCog },
+    { to: "/guest-overview", label: "Invitations", icon: Mail },
+    { to: "/account", label: "Account", icon: User },
   ],
 };
 
@@ -65,10 +70,10 @@ export default function Layout() {
           <div className="topbar-right">
             <NotificationBell />
             <ThemeToggle />
-            <div className="user-chip">
+            <Link to="/account" className="user-chip" title="My account">
               <div className="avatar">{user.name[0]}</div>
               <div><span>{user.name}</span><small>{user.role}</small></div>
-            </div>
+            </Link>
           </div>
         </header>
         <main className="content"><Outlet /></main>

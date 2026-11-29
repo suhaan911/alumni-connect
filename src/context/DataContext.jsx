@@ -28,6 +28,7 @@ export function DataProvider({ children }) {
   const [messages, setMessages] = useState(() => load("ac2_messages", seedMessages));
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", seedOpportunities));
   const [invitations, setInvitations] = useState(() => load("ac2_invites", seedInvitations));
+  const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
 
   useEffect(() => localStorage.setItem("ac2_alumni", JSON.stringify(alumni)), [alumni]);
   useEffect(() => localStorage.setItem("ac2_students", JSON.stringify(students)), [students]);
@@ -35,6 +36,7 @@ export function DataProvider({ children }) {
   useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
   useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
+  useEffect(() => localStorage.setItem("ac2_shortlist", JSON.stringify(shortlist)), [shortlist]);
 
   // ---- These functions are what the Flask API will replace later ----
   const saveStudentProfile = (p) => upsert(setStudents, p);
@@ -99,14 +101,28 @@ export function DataProvider({ children }) {
   const withdrawInvitation = (id) =>
     setInvitations((prev) => prev.filter((v) => v.id !== id));
 
+  // ---- Faculty shortlist ----
+  const toggleShortlist = (facultyId, alumniId) =>
+    setShortlist((prev) =>
+      prev.some((s) => s.facultyId === facultyId && s.alumniId === alumniId)
+        ? prev.filter((s) => !(s.facultyId === facultyId && s.alumniId === alumniId))
+        : [{ facultyId, alumniId, note: "", addedAt: today() }, ...prev]
+    );
+
+  const setShortlistNote = (facultyId, alumniId, note) =>
+    setShortlist((prev) =>
+      prev.map((s) => (s.facultyId === facultyId && s.alumniId === alumniId ? { ...s, note } : s))
+    );
+
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities, invitations,
+        alumni, students, requests, messages, opportunities, invitations, shortlist,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
         sendInvitations, respondInvitation, withdrawInvitation,
+        toggleShortlist, setShortlistNote,
       }}
     >
       {children}

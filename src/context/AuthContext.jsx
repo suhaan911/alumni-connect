@@ -17,6 +17,8 @@ function loadUsers() {
   }
 }
 
+const sameEmail = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export function AuthProvider({ children }) {
   const [users, setUsers] = useState(loadUsers);
   const [sessionId, setSessionId] = useState(() => {
@@ -26,7 +28,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => localStorage.setItem("ac_users", JSON.stringify(users)), [users]);
 
-  // The logged-in user is always read from the users list, so status changes show up instantly
+  // The logged-in user is always read from the users list, so changes show up instantly
   const user = users.find((u) => u.id === sessionId) || null;
 
   const startSession = (id) => {
@@ -35,14 +37,16 @@ export function AuthProvider({ children }) {
   };
 
   const login = (email, password) => {
-    const found = users.find((u) => u.email === email && u.password === password);
+    const found = users.find((u) => sameEmail(u.email, email) && u.password === password);
     if (!found) return { ok: false, error: "Invalid email or password" };
+    if (found.status === "disabled")
+      return { ok: false, error: "This account has been deactivated. Please contact the administrator." };
     startSession(found.id);
     return { ok: true, user: found };
   };
 
   const register = ({ name, email, password, role }) => {
-    if (users.some((u) => u.email === email))
+    if (users.some((u) => sameEmail(u.email, email)))
       return { ok: false, error: "This email is already registered" };
     const newUser = {
       id: Date.now(), name, email, password, role,
@@ -62,8 +66,38 @@ export function AuthProvider({ children }) {
   const setUserStatus = (id, status) =>
     setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status } : u)));
 
+  // ---- Account management (Flask API will replace these later) ----
+  const updateAccount = (id, patch) =>
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+
+  const changePassword = (id, current, next) => {
+    const u = users.find((x) => x.id === id);
+    if (!u || u.password !== current) return { ok: false, error: "Current password is incorrect" };
+    setUsers((prev) => prev.map((x) => (x.id === id ? { ...x, password: next } : x)));
+    return { ok: true };
+  };
+
+  const addFaculty = ({ name, email, password, department, designation }) => {
+    if (users.some((u) => sameEmail(u.email, email)))
+      return { ok: false, error: "This email is already registered" };
+    const f = { id: Date.now(), name, email, password, role: "faculty", status: "verified", department, designation };
+    setUsers((prev) => [...prev, f]);
+    return { ok: true, user: f };
+  };
+
+  const resetPassword = (id, password) =>
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, password } : u)));
+
+  const setAccountDisabled = (id, disabled) =>
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status: disabled ? "disabled" : "verified" } : u)));
+
   return (
-    <AuthContext.Provider value={{ user, users, login, register, logout, setUserStatus }}>
+    <AuthContext.Provider
+      value={{
+        user, users, login, register, logout, setUserStatus,
+        updateAccount, changePassword, addFaculty, resetPassword, setAccountDisabled,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
