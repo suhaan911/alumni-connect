@@ -7,7 +7,11 @@ export const useAuth = () => useContext(AuthContext);
 function loadUsers() {
   try {
     const s = localStorage.getItem("ac_users");
-    return s ? JSON.parse(s) : initialUsers;
+    if (!s) return initialUsers;
+    const saved = JSON.parse(s);
+    // add any demo accounts that were created after the browser saved its copy
+    const missing = initialUsers.filter((u) => !saved.some((x) => x.email === u.email));
+    return [...saved, ...missing];
   } catch {
     return initialUsers;
   }

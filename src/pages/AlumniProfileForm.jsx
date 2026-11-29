@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
 import { BRANCHES, INDUSTRIES, AVAILABILITY } from "../data/constants";
+import { GUEST_LABELS } from "../data/faculty";
 
 export default function AlumniProfileForm() {
   const { user } = useAuth();
@@ -16,7 +17,8 @@ export default function AlumniProfileForm() {
     () => existing || {
       id: user.id, name: user.name, company: "", role: "", industry: "", gradYear: 2022,
       branch: "", experience: 1, skills: [], expertise: [], topics: [],
-      availability: "available", hoursPerWeek: 2, bio: "", verified: user.status === "verified",
+      availability: "available", guestAvailability: "available", hoursPerWeek: 2, bio: "",
+      verified: user.status === "verified",
     }
   );
   const [errors, setErrors] = useState({});
@@ -34,6 +36,7 @@ export default function AlumniProfileForm() {
     if (Object.keys(err).length) return toast("Please fix the highlighted fields", "error");
     saveAlumniProfile({
       ...form, id: user.id,
+      guestAvailability: form.guestAvailability || form.availability,
       gradYear: Number(form.gradYear), experience: Number(form.experience), hoursPerWeek: Number(form.hoursPerWeek),
     });
     toast("Profile saved");
@@ -42,7 +45,7 @@ export default function AlumniProfileForm() {
   return (
     <div>
       <h1 className="page-title">My Profile</h1>
-      <p className="page-sub">Students find and match with you using this information.</p>
+      <p className="page-sub">Students find and match with you using this information. Faculty use it to invite guests.</p>
       <form className="card" onSubmit={submit}>
         <div className="form-grid">
           <div className="field">
@@ -87,6 +90,12 @@ export default function AlumniProfileForm() {
             <label>Mentoring availability</label>
             <select value={form.availability} onChange={(e) => set("availability", e.target.value)}>
               {Object.entries(AVAILABILITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label>Open to guest talks and events</label>
+            <select value={form.guestAvailability || form.availability} onChange={(e) => set("guestAvailability", e.target.value)}>
+              {Object.entries(GUEST_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div className="field">

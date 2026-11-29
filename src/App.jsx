@@ -9,7 +9,7 @@ import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Pending from "./pages/Pending";
-import Dashboard from "./pages/Dashboard";
+import DashboardHome from "./pages/DashboardHome";
 import Profile from "./pages/Profile";
 import FindAlumni from "./pages/FindAlumni";
 import AlumniDetail from "./pages/AlumniDetail";
@@ -21,6 +21,9 @@ import Opportunities from "./pages/Opportunities";
 import MyPostings from "./pages/MyPostings";
 import Verification from "./pages/Verification";
 import Moderation from "./pages/Moderation";
+import GuestFinder from "./pages/GuestFinder";
+import FacultyInvitations from "./pages/FacultyInvitations";
+import GuestInvitations from "./pages/GuestInvitations";
 
 const guard = (roles, el) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
 
@@ -38,7 +41,7 @@ export default function App() {
                 <Route path="/pending" element={<Pending />} />
 
                 <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/dashboard" element={<DashboardHome />} />
                   <Route path="/profile" element={guard(["student", "alumni"], <Profile />)} />
                   <Route path="/messages" element={guard(["student", "alumni"], <Messages />)} />
 
@@ -51,7 +54,12 @@ export default function App() {
 
                   {/* Alumni */}
                   <Route path="/incoming-requests" element={guard(["alumni"], <IncomingRequests />)} />
+                  <Route path="/guest-invitations" element={guard(["alumni"], <GuestInvitations />)} />
                   <Route path="/my-postings" element={guard(["alumni"], <MyPostings />)} />
+
+                  {/* Faculty */}
+                  <Route path="/guest-finder" element={guard(["faculty"], <GuestFinder />)} />
+                  <Route path="/invitations" element={guard(["faculty"], <FacultyInvitations />)} />
 
                   {/* Admin */}
                   <Route path="/verification" element={guard(["admin"], <Verification />)} />

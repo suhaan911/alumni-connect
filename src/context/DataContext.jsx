@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
+import { seedInvitations } from "../data/faculty";
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
@@ -26,12 +27,14 @@ export function DataProvider({ children }) {
   const [requests, setRequests] = useState(() => load("ac2_requests", seedRequests));
   const [messages, setMessages] = useState(() => load("ac2_messages", seedMessages));
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", seedOpportunities));
+  const [invitations, setInvitations] = useState(() => load("ac2_invites", seedInvitations));
 
   useEffect(() => localStorage.setItem("ac2_alumni", JSON.stringify(alumni)), [alumni]);
   useEffect(() => localStorage.setItem("ac2_students", JSON.stringify(students)), [students]);
   useEffect(() => localStorage.setItem("ac2_requests", JSON.stringify(requests)), [requests]);
   useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
+  useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
 
   // ---- These functions are what the Flask API will replace later ----
   const saveStudentProfile = (p) => upsert(setStudents, p);
@@ -71,13 +74,39 @@ export function DataProvider({ children }) {
   const deleteOpportunity = (id) =>
     setOpportunities((prev) => prev.filter((x) => x.id !== id));
 
+  // ---- Faculty guest invitations ----
+  const sendInvitations = ({ alumniIds, ...details }) => {
+    const fresh = [];
+    let skipped = 0;
+    alumniIds.forEach((alumniId, i) => {
+      const dup = invitations.some(
+        (v) =>
+          v.alumniId === alumniId &&
+          v.eventName.toLowerCase() === details.eventName.toLowerCase() &&
+          v.eventDate === details.eventDate &&
+          v.status !== "declined"
+      );
+      if (dup) { skipped++; return; }
+      fresh.push({ ...details, alumniId, id: Date.now() + i, status: "pending", createdAt: today() });
+    });
+    if (fresh.length) setInvitations((prev) => [...fresh, ...prev]);
+    return { sent: fresh.length, skipped };
+  };
+
+  const respondInvitation = (id, status) =>
+    setInvitations((prev) => prev.map((v) => (v.id === id ? { ...v, status } : v)));
+
+  const withdrawInvitation = (id) =>
+    setInvitations((prev) => prev.filter((v) => v.id !== id));
+
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities,
+        alumni, students, requests, messages, opportunities, invitations,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
+        sendInvitations, respondInvitation, withdrawInvitation,
       }}
     >
       {children}

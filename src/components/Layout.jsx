@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
   User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
+  Award, Mail,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -20,9 +21,15 @@ const menus = {
   alumni: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/incoming-requests", label: "Requests", icon: Inbox },
+    { to: "/guest-invitations", label: "Invitations", icon: Mail },
     { to: "/messages", label: "Messages", icon: MessageSquare },
     { to: "/my-postings", label: "My Postings", icon: PlusSquare },
     { to: "/profile", label: "Profile", icon: User },
+  ],
+  faculty: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/guest-finder", label: "Find Guests", icon: Award },
+    { to: "/invitations", label: "Invitations", icon: Mail },
   ],
   admin: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

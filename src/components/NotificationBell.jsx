@@ -6,7 +6,7 @@ import { useData } from "../context/DataContext";
 
 export default function NotificationBell() {
   const { user, users } = useAuth();
-  const { requests, alumni, students } = useData();
+  const { requests, alumni, students, invitations } = useData();
   const navigate = useNavigate();
   const ref = useRef(null);
   const storeKey = `ac_seen_${user.id}`;
@@ -31,7 +31,7 @@ export default function NotificationBell() {
           to: r.status === "accepted" ? `/messages?req=${r.id}` : "/my-requests",
         }));
     } else if (user.role === "alumni") {
-      list = requests
+      const reqItems = requests
         .filter((r) => r.alumniId === user.id && r.status === "pending")
         .sort((a, b) => b.id - a.id)
         .map((r) => ({
@@ -40,13 +40,33 @@ export default function NotificationBell() {
           sub: r.topic,
           to: "/incoming-requests",
         }));
+      const invItems = invitations
+        .filter((v) => v.alumniId === user.id && v.status === "pending")
+        .sort((a, b) => b.id - a.id)
+        .map((v) => ({
+          key: `inv-${v.id}-pending`,
+          text: `${v.facultyName} invited you as ${v.role}`,
+          sub: v.eventName,
+          to: "/guest-invitations",
+        }));
+      list = [...invItems, ...reqItems];
+    } else if (user.role === "faculty") {
+      list = invitations
+        .filter((v) => v.facultyId === user.id && v.status !== "pending")
+        .sort((a, b) => b.id - a.id)
+        .map((v) => ({
+          key: `inv-${v.id}-${v.status}`,
+          text: `${alumni.find((a) => a.id === v.alumniId)?.name || "An alumnus"} ${v.status === "accepted" ? "accepted" : "declined"} your invitation`,
+          sub: v.eventName,
+          to: "/invitations",
+        }));
     } else {
       list = users
         .filter((u) => u.role === "alumni" && u.status === "pending")
         .map((u) => ({ key: `ver-${u.id}`, text: `${u.name} is waiting for verification`, sub: u.company || "Alumni account", to: "/verification" }));
     }
     return list.slice(0, 6);
-  }, [user, users, requests, alumni, students]);
+  }, [user, users, requests, alumni, students, invitations]);
 
   const unseen = items.filter((i) => !seen.includes(i.key)).length;
 
