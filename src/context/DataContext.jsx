@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
+import { seedEvents, migrateInvitations } from "../data/events";
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
@@ -27,8 +28,14 @@ export function DataProvider({ children }) {
   const [requests, setRequests] = useState(() => load("ac2_requests", seedRequests));
   const [messages, setMessages] = useState(() => load("ac2_messages", seedMessages));
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", seedOpportunities));
-  const [invitations, setInvitations] = useState(() => load("ac2_invites", seedInvitations));
   const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
+
+  // Events and invitations are loaded together so older invitations get linked to an event
+  const [boot] = useState(() =>
+    migrateInvitations(load("ac2_events", seedEvents), load("ac2_invites", seedInvitations))
+  );
+  const [events, setEvents] = useState(boot.events);
+  const [invitations, setInvitations] = useState(boot.invitations);
 
   useEffect(() => localStorage.setItem("ac2_alumni", JSON.stringify(alumni)), [alumni]);
   useEffect(() => localStorage.setItem("ac2_students", JSON.stringify(students)), [students]);
@@ -36,6 +43,7 @@ export function DataProvider({ children }) {
   useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
   useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
+  useEffect(() => localStorage.setItem("ac2_events", JSON.stringify(events)), [events]);
   useEffect(() => localStorage.setItem("ac2_shortlist", JSON.stringify(shortlist)), [shortlist]);
 
   // ---- These functions are what the Flask API will replace later ----
@@ -76,20 +84,40 @@ export function DataProvider({ children }) {
   const deleteOpportunity = (id) =>
     setOpportunities((prev) => prev.filter((x) => x.id !== id));
 
+  // ---- Faculty events ----
+  const addEvent = (data) => {
+    const ev = { ...data, id: Date.now(), createdAt: today() };
+    setEvents((prev) => [ev, ...prev]);
+    return ev;
+  };
+
+  const updateEvent = (ev) => {
+    setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
+    // keep the event details copied on each invitation in sync
+    setInvitations((prev) =>
+      prev.map((v) => (v.eventId === ev.id ? { ...v, eventName: ev.name, eventDate: ev.date, venue: ev.venue } : v))
+    );
+  };
+
+  const deleteEvent = (id) => {
+    setEvents((prev) => prev.filter((e) => e.id !== id));
+    setInvitations((prev) => prev.filter((v) => v.eventId !== id));
+  };
+
   // ---- Faculty guest invitations ----
-  const sendInvitations = ({ alumniIds, ...details }) => {
+  const sendInvitations = ({ alumniIds, event, role, message, facultyId, facultyName }) => {
     const fresh = [];
     let skipped = 0;
     alumniIds.forEach((alumniId, i) => {
       const dup = invitations.some(
-        (v) =>
-          v.alumniId === alumniId &&
-          v.eventName.toLowerCase() === details.eventName.toLowerCase() &&
-          v.eventDate === details.eventDate &&
-          v.status !== "declined"
+        (v) => v.alumniId === alumniId && v.eventId === event.id && v.status !== "declined"
       );
       if (dup) { skipped++; return; }
-      fresh.push({ ...details, alumniId, id: Date.now() + i, status: "pending", createdAt: today() });
+      fresh.push({
+        id: Date.now() + i, facultyId, facultyName, alumniId,
+        eventId: event.id, eventName: event.name, eventDate: event.date, venue: event.venue,
+        role, message, status: "pending", createdAt: today(),
+      });
     });
     if (fresh.length) setInvitations((prev) => [...fresh, ...prev]);
     return { sent: fresh.length, skipped };
@@ -117,10 +145,11 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities, invitations, shortlist,
+        alumni, students, requests, messages, opportunities, invitations, shortlist, events,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
+        addEvent, updateEvent, deleteEvent,
         sendInvitations, respondInvitation, withdrawInvitation,
         toggleShortlist, setShortlistNote,
       }}

@@ -497,3 +497,22 @@ a.user-chip:hover{background:var(--bg)}
 .input-row{display:flex;gap:8px}
 .input-row input{flex:1;min-width:0}
 .field input:disabled{opacity:.6;cursor:not-allowed}
+
+/* ================= Events and clash warnings ================= */
+.event-card{animation:rise .5s ease both}
+.event-top{display:flex;gap:16px;align-items:flex-start}
+.event-date{flex-shrink:0;width:64px;border-radius:14px;overflow:hidden;text-align:center;background:var(--bg);border:1px solid var(--border)}
+.event-date b{display:block;background:var(--primary);color:#fff;font-size:.72rem;letter-spacing:.06em;padding:4px 0;text-transform:uppercase}
+.event-date span{display:block;font-size:1.5rem;font-weight:800;padding:6px 0}
+.event-info{flex:1;min-width:0}
+.event-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.event-actions{display:flex;gap:8px;flex-wrap:wrap}
+.guest-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.guest-row .mini-text{flex:1}
+.person-list{max-height:210px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:2px 12px;margin-bottom:16px}
+.person-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;cursor:pointer;border-bottom:1px solid var(--border)}
+.person-row:last-child{border-bottom:none}
+.person-row input{margin-top:8px;width:18px;height:18px;accent-color:var(--primary);flex-shrink:0}
+.clash{display:flex;align-items:center;gap:6px;font-size:.78rem;margin-top:2px}
+.clash.hard{color:var(--danger)}
+.clash.soft{color:var(--warn)}

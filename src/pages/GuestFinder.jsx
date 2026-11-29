@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Bookmark, Building2, Eye, Search, SearchX, Send, X } from "lucide-react";
 import Avatar from "../components/Avatar";
 import EmptyState from "../components/EmptyState";
@@ -7,15 +8,16 @@ import AlumniProfileModal from "../components/AlumniProfileModal";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
-import { INDUSTRIES } from "../data/constants";
+import { INDUSTRIES, fmtDate } from "../data/constants";
 import { CLASSES, GUEST_LABELS, classifyAlumni, guestStatus } from "../data/faculty";
 
 const ORDER = { available: 0, limited: 1, unavailable: 2 };
 
 export default function GuestFinder() {
   const { user } = useAuth();
-  const { alumni, shortlist, toggleShortlist } = useData();
+  const { alumni, shortlist, toggleShortlist, events } = useData();
   const { toast } = useToast();
+  const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [avail, setAvail] = useState("");
   const [cls, setCls] = useState("all");
@@ -25,6 +27,8 @@ export default function GuestFinder() {
   const [selected, setSelected] = useState([]);
   const [inviting, setInviting] = useState(null);
   const [viewing, setViewing] = useState(null);
+
+  const presetEvent = events.find((e) => String(e.id) === params.get("event") && e.facultyId === user.id) || null;
 
   const isSaved = (id) => shortlist.some((s) => s.facultyId === user.id && s.alumniId === id);
   const save = (a) => {
@@ -61,6 +65,16 @@ export default function GuestFinder() {
     <div>
       <h1 className="page-title">Find Guests</h1>
       <p className="page-sub">Find alumni for your events by classification and availability, then invite them as guests.</p>
+
+      {presetEvent && (
+        <div className="banner">
+          <div>
+            <strong>Inviting guests for {presetEvent.name}</strong>
+            <p className="muted small">{fmtDate(presetEvent.date)} · {presetEvent.venue}. Pick alumni and click Invite.</p>
+          </div>
+          <button className="btn btn-outline btn-sm" onClick={() => setParams({})}>Clear event</button>
+        </div>
+      )}
 
       <div className="tabs">
         {["all", ...Object.keys(CLASSES)].map((k) => (
@@ -166,7 +180,12 @@ export default function GuestFinder() {
       )}
 
       {inviting && (
-        <InviteModal people={inviting} onClose={() => setInviting(null)} onSent={() => setSelected([])} />
+        <InviteModal
+          people={inviting}
+          presetEvent={presetEvent}
+          onClose={() => setInviting(null)}
+          onSent={() => setSelected([])}
+        />
       )}
     </div>
   );

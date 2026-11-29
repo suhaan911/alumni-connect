@@ -24,6 +24,7 @@ import Verification from "./pages/Verification";
 import Moderation from "./pages/Moderation";
 import GuestFinder from "./pages/GuestFinder";
 import Shortlist from "./pages/Shortlist";
+import Events from "./pages/Events";
 import FacultyInvitations from "./pages/FacultyInvitations";
 import GuestInvitations from "./pages/GuestInvitations";
 import ManageFaculty from "./pages/ManageFaculty";
@@ -65,6 +66,7 @@ export default function App() {
                   {/* Faculty */}
                   <Route path="/guest-finder" element={guard(["faculty"], <GuestFinder />)} />
                   <Route path="/shortlist" element={guard(["faculty"], <Shortlist />)} />
+                  <Route path="/events" element={guard(["faculty"], <Events />)} />
                   <Route path="/invitations" element={guard(["faculty"], <FacultyInvitations />)} />
 
                   {/* Admin */}

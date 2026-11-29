@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
   User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
-  Award, Mail, Bookmark, UserCog,
+  Award, Mail, Bookmark, UserCog, CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -30,6 +30,7 @@ const menus = {
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/guest-finder", label: "Find Guests", icon: Award },
     { to: "/shortlist", label: "Shortlist", icon: Bookmark },
+    { to: "/events", label: "Events", icon: CalendarDays },
     { to: "/invitations", label: "Invitations", icon: Mail },
     { to: "/account", label: "Profile", icon: User },
   ],
