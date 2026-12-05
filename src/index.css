@@ -542,3 +542,6 @@ a.user-chip:hover{background:var(--bg)}
   .landing-nav .btn{padding:8px 11px;font-size:.8rem}
   .landing-nav .icon-btn{width:34px;height:34px}
 }
+/* ========== Hide header on scroll ========== */
+.landing-nav{transition:translate .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
+.landing-nav.nav-hidden{translate:0 -160%;opacity:0;pointer-events:none}
