@@ -545,3 +545,41 @@ a.user-chip:hover{background:var(--bg)}
 /* ========== Hide header on scroll ========== */
 .landing-nav{transition:translate .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
 .landing-nav.nav-hidden{translate:0 -160%;opacity:0;pointer-events:none}
+/* ========== Bamboo login and register ========== */
+@keyframes cardIn{from{opacity:0;transform:translateX(60px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes hover{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes shine{0%,60%{left:-70%}100%{left:140%}}
+@keyframes itemIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#root .auth-wrap{--text:#F3FBE6;--muted:#d5e8c8;color:var(--text);position:relative;overflow:hidden;justify-items:end;padding:30px 7%;background:radial-gradient(circle at 75% 30%,#2E5D2C,#0F180E 70%)}
+#root .auth-wrap::before{content:"";position:absolute;inset:0 auto 0 0;width:62%;height:100%;background:url('./assets/bamboo.svg') center bottom/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);pointer-events:none}
+#root .auth-wrap .auth-card{position:relative;z-index:1;overflow:hidden;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.05));backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(243,251,230,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 28px 60px rgba(0,0,0,.45);animation:cardIn .8s ease both,hover 7s ease-in-out 1s infinite}
+#root .auth-card::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);animation:shine 7s ease-in-out infinite;pointer-events:none}
+#root .auth-card .field{animation:itemIn .5s .3s ease both}
+#root .auth-card .field input,#root .auth-card .field select,#root .auth-card .field textarea,#root .auth-card .role-toggle button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(243,251,230,.28)}
+#root .auth-card option{color:#1B3B1A}
+#root .auth-card input::placeholder{color:rgba(243,251,230,.65)}
+#root .auth-card .field input:focus{border-color:#8FCF6A;box-shadow:0 0 0 4px rgba(143,207,106,.25)}
+#root .auth-card .role-toggle button.active{background:#5B8F43;border-color:#C7E9A5}
+#root .auth-card .logo,#root .auth-card .auth-foot a{color:#C7E9A5}
+#root .auth-card .demo-box{background:rgba(15,24,14,.45);color:var(--text)}
+@media(max-width:900px){#root .auth-wrap{justify-items:center;padding:20px}#root .auth-wrap::before{width:100%;opacity:.45;-webkit-mask-image:none;mask-image:none}}
+/* ========== Bamboo login: light theme ========== */
+#root .auth-wrap:not([data-theme="dark"] *){--text:#1B3B1A;--muted:#4d6347;color:#1B3B1A;position:relative;overflow:hidden;background:radial-gradient(circle at 75% 30%,#ffffff,#C7E9A5 85%)}
+#root .auth-wrap:not([data-theme="dark"] *)::before{content:"";position:absolute;top:0;left:0;width:62%;height:100%;background:url('./assets/bamboo.svg') center bottom/cover no-repeat;filter:brightness(1.35);-webkit-mask-image:linear-gradient(90deg,#000 65%,transparent);mask-image:linear-gradient(90deg,#000 65%,transparent);pointer-events:none}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card{position:relative;z-index:1;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(255,255,255,.45));backdrop-filter:blur(18px);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 28px 60px rgba(27,59,26,.25)}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card :is(.field input,.field select,.field textarea,.role-toggle button:not(.active)){background:rgba(255,255,255,.75);color:#1B3B1A;border-color:#8FCF6A}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card input::placeholder{color:#6b7f65}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card .role-toggle button.active{color:#fff}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card :is(.logo,.auth-foot a){color:#2E5D2C}
+#root .auth-wrap:not([data-theme="dark"] *) .auth-card .demo-box{background:rgba(199,233,165,.65);color:#1B3B1A}
+@media(min-width:901px){#root .auth-wrap:not([data-theme="dark"] *){justify-items:end;padding:30px 7%}}
+@media(max-width:900px){#root .auth-wrap:not([data-theme="dark"] *)::before{width:100%;opacity:.45;-webkit-mask-image:none;mask-image:none}}
+/* ========== Glass background and floating cards ========== */
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -7px}}
+[data-theme="dark"] body,body[data-theme="dark"]{background:radial-gradient(circle at 15% 20%,rgba(91,143,67,.35),transparent 40%),radial-gradient(circle at 85% 75%,rgba(143,207,106,.22),transparent 42%),#0F180E;background-attachment:fixed;min-height:100vh}
+[data-theme="dark"] .hero{background:transparent}
+[data-theme="dark"] .card{background:linear-gradient(145deg,rgba(143,207,106,.14),rgba(27,59,26,.28));backdrop-filter:blur(16px);border:1px solid rgba(199,233,165,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 36px rgba(0,0,0,.38)}
+[data-theme="dark"] .sidebar,[data-theme="dark"] .topbar{background:rgba(23,36,22,.55);backdrop-filter:blur(16px)}
+[data-theme="dark"] .modal{background:rgba(23,36,22,.94)}
+#root :is(.stat-card,.stat,.feature,.step,.alumni-card,.opp-card,.guest-card){animation:rise .6s ease both,floaty 6s ease-in-out .6s infinite;transition:transform .35s ease,box-shadow .35s ease}
+#root :is(.stat-card,.stat,.feature,.step,.alumni-card,.opp-card,.guest-card):hover{transform:translateY(-8px) scale(1.02);animation-play-state:paused;box-shadow:0 22px 44px rgba(0,0,0,.35),0 0 26px rgba(143,207,106,.35)}
