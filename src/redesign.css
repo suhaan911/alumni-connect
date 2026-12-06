@@ -140,3 +140,26 @@ html[data-theme] #root .auth-wrap::after{display:block;content:"";position:absol
 html[data-theme] #root .auth-wrap .auth-card{animation:cardLeaf 1s cubic-bezier(.2,.9,.3,1.15) 2.4s both,hover 7s ease-in-out 3.6s infinite}
 html[data-theme] #root .auth-wrap .auth-card .field{animation:itemIn .5s 3s ease both}
 @media (prefers-reduced-motion:reduce){html[data-theme] #root .auth-wrap::after{display:none}}
+
+/* Leaf smooth: fast smooth flight, then the leaf expands into the card */
+@keyframes leafX{
+0%{translate:-14vw 10vh;opacity:0}
+15%{opacity:1}
+100%{translate:calc(93vw - 294px) calc(50vh - 32px);opacity:1}}
+@keyframes leafSway{
+0%{transform:translateY(0) rotate(0)}
+25%{transform:translateY(-9vh) rotate(180deg)}
+50%{transform:translateY(6vh) rotate(360deg)}
+75%{transform:translateY(-5vh) rotate(540deg)}
+100%{transform:translateY(0) rotate(720deg)}}
+@keyframes leafGrow{
+0%{scale:1;opacity:1;border-radius:0 100% 0 100%}
+60%{opacity:.85}
+100%{scale:9;opacity:0;border-radius:28%}}
+@keyframes cardLeaf{
+0%{opacity:0;transform:scale(.3);filter:blur(10px)}
+70%{filter:blur(0)}
+100%{opacity:1;transform:none;filter:blur(0)}}
+html[data-theme] #root .auth-wrap::after{animation:leafX 1.4s cubic-bezier(.45,.05,.3,1) .15s both,leafSway 1.4s ease-in-out .15s both,leafGrow .55s ease-in 1.5s both}
+html[data-theme] #root .auth-wrap .auth-card{animation:cardLeaf .7s cubic-bezier(.2,.9,.3,1.1) 1.65s both,hover 7s ease-in-out 2.4s infinite}
+html[data-theme] #root .auth-wrap .auth-card .field{animation:itemIn .45s 1.9s ease both}
