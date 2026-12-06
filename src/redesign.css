@@ -77,3 +77,18 @@ html[data-theme="light"] #root .hero h1{background:linear-gradient(90deg,#043a35
 html[data-theme="light"] #root .cta-band{background:linear-gradient(135deg,#10b981,#06b6d4);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 22px 44px rgba(13,148,136,.4)}
 html[data-theme="light"] #root .cta-band .btn{background:#fff;color:#0d7a70}
 html[data-theme="light"] #root .avatar{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 14px rgba(13,148,136,.4)}
+
+/* Glass register: transparent glossy login and register card (light) */
+@keyframes orbGlow{from{transform:translate(0,0) scale(1)}to{transform:translate(-30px,24px) scale(1.12)}}
+html[data-theme="light"] #root .auth-wrap::after{content:"";position:absolute;z-index:0;pointer-events:none;width:420px;height:420px;right:12%;top:50%;margin-top:-210px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#34d399 50%,#22d3ee 75%,transparent 78%);filter:blur(6px);opacity:.85;animation:orbGlow 9s ease-in-out infinite alternate}
+html[data-theme="light"] #root .auth-wrap .auth-card{background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,.18));border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -16px 30px rgba(20,184,166,.12),0 28px 60px rgba(13,148,136,.35);z-index:1}
+html[data-theme="light"] #root .auth-wrap .auth-card::before{content:"";position:absolute;inset:0 0 auto 0;height:42%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none;display:block}
+html[data-theme="light"] #root .auth-wrap .auth-card :is(h2,label){color:#043a35}
+html[data-theme="light"] #root .auth-wrap .auth-card :is(.sub,.muted){color:#1f5f57}
+html[data-theme="light"] #root .auth-wrap .auth-card :is(.logo,.auth-foot a){color:#0b6f66}
+html[data-theme="light"] #root .auth-wrap .auth-card :is(.field input,.field select,.field textarea){background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 2px 6px rgba(13,148,136,.12);color:#043a35}
+html[data-theme="light"] #root .auth-wrap .auth-card :is(.field input,.field select,.field textarea):focus{background:rgba(255,255,255,.8);border-color:#14b8a6;box-shadow:0 0 0 4px rgba(20,184,166,.25)}
+html[data-theme="light"] #root .auth-wrap .auth-card .role-toggle button{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.9);color:#0b6f66;font-weight:600;transition:transform .2s ease,box-shadow .2s ease}
+html[data-theme="light"] #root .auth-wrap .auth-card .role-toggle button:hover{transform:translateY(-2px)}
+html[data-theme="light"] #root .auth-wrap .auth-card .role-toggle button.active{background:linear-gradient(180deg,#5eead4,#14b8a6 50%,#0d9488 52%,#0e7490);color:#fff;border-color:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px rgba(13,148,136,.4)}
+html[data-theme="light"] #root .auth-wrap .auth-card .demo-box{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.8)}
