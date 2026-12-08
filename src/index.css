@@ -602,9 +602,6 @@ a.user-chip:hover{background:var(--bg)}
 [data-theme="dark"] .modal{background:rgba(23,36,22,.94)}
 #root :is(.stat-card,.stat,.feature,.step,.alumni-card,.opp-card,.guest-card){animation:rise .6s ease both,floaty 6s ease-in-out .6s infinite;transition:transform .35s ease,box-shadow .35s ease}
 #root :is(.stat-card,.stat,.feature,.step,.alumni-card,.opp-card,.guest-card):hover{transform:translateY(-8px) scale(1.02);animation-play-state:paused;box-shadow:0 22px 44px rgba(0,0,0,.35),0 0 26px rgba(143,207,106,.35)}
-<<<<<<< HEAD
-=======
-/* ========== Floating glass top bar (dashboard) ========== */
 @keyframes barDrop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
 @keyframes barFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
 
@@ -632,4 +629,3 @@ a.user-chip:hover{background:var(--bg)}
   #root .sidebar:is([data-theme="dark"] *)::before{background:linear-gradient(180deg,rgba(255,255,255,.09),transparent)}
   #root .sidebar .nav-link{border-radius:999px}
 }
->>>>>>> origin/my-changes
