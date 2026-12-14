@@ -2,8 +2,11 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
 import { seedEvents, migrateInvitations } from "../data/events";
+import { USE_MOCK_DATA } from "../data/config";
+import { useToast } from "./ToastContext";
 
 const DataContext = createContext(null);
+const demo = (seed) => (USE_MOCK_DATA ? seed : []);
 export const useData = () => useContext(DataContext);
 
 function load(key, fallback) {
@@ -23,22 +26,31 @@ const upsert = (setList, item) =>
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 export function DataProvider({ children }) {
-  const [alumni, setAlumni] = useState(() => load("ac2_alumni", seedAlumni));
-  const [students, setStudents] = useState(() => load("ac2_students", seedStudents));
-  const [requests, setRequests] = useState(() => load("ac2_requests", seedRequests));
-  const [messages, setMessages] = useState(() => load("ac2_messages", seedMessages));
-  const [opportunities, setOpportunities] = useState(() => load("ac2_opps", seedOpportunities));
+  const { toast } = useToast();
+  // Photos and certificates are stored in the browser for now, so guard against a full browser store
+  const save = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      toast("Browser storage is full. Remove a photo or certificate image.", "error");
+    }
+  };
+  const [alumni, setAlumni] = useState(() => load("ac2_alumni", demo(seedAlumni)));
+  const [students, setStudents] = useState(() => load("ac2_students", demo(seedStudents)));
+  const [requests, setRequests] = useState(() => load("ac2_requests", demo(seedRequests)));
+  const [messages, setMessages] = useState(() => load("ac2_messages", demo(seedMessages)));
+  const [opportunities, setOpportunities] = useState(() => load("ac2_opps", demo(seedOpportunities)));
   const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
 
   // Events and invitations are loaded together so older invitations get linked to an event
   const [boot] = useState(() =>
-    migrateInvitations(load("ac2_events", seedEvents), load("ac2_invites", seedInvitations))
+    migrateInvitations(load("ac2_events", demo(seedEvents)), load("ac2_invites", demo(seedInvitations)))
   );
   const [events, setEvents] = useState(boot.events);
   const [invitations, setInvitations] = useState(boot.invitations);
 
-  useEffect(() => localStorage.setItem("ac2_alumni", JSON.stringify(alumni)), [alumni]);
-  useEffect(() => localStorage.setItem("ac2_students", JSON.stringify(students)), [students]);
+  useEffect(() => save("ac2_alumni", alumni), [alumni]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => save("ac2_students", students), [students]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => localStorage.setItem("ac2_requests", JSON.stringify(requests)), [requests]);
   useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);

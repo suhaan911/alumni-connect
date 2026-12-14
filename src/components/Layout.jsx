@@ -5,6 +5,7 @@ import {
   Award, Mail, Bookmark, UserCog, CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useData } from "../context/DataContext";
 import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./NotificationBell";
 
@@ -46,6 +47,8 @@ const menus = {
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { alumni, students } = useData();
+  const photo = (alumni.find((a) => a.id === user.id) || students.find((s) => s.id === user.id))?.photo;
   const navigate = useNavigate();
   const handleLogout = () => { logout(); navigate("/"); };
 
@@ -72,7 +75,7 @@ export default function Layout() {
             <NotificationBell />
             <ThemeToggle />
             <Link to="/account" className="user-chip" title="My account">
-              <div className="avatar">{user.name[0]}</div>
+              <div className="avatar" style={photo ? { backgroundImage: `url(${photo})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : undefined}>{user.name[0]}</div>
               <div><span>{user.name}</span><small>{user.role}</small></div>
             </Link>
           </div>

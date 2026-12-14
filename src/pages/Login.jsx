@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { USE_MOCK_DATA } from "../data/config";
 
 export default function Login() {
   const { login } = useAuth();
@@ -37,12 +38,14 @@ export default function Login() {
           <button className="btn btn-primary btn-block">Login</button>
         </form>
         <p className="auth-foot">New here? <Link to="/register">Create an account</Link></p>
+        {USE_MOCK_DATA && (
         <div className="demo-box">
           <strong>Demo logins</strong> (password 1234)<br />
           student@demo.com · alumni@demo.com<br />
           faculty@demo.com · admin@demo.com<br />
           pending@demo.com
         </div>
+        )}
       </div>
     </div>
   );

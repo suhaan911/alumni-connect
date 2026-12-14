@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Bookmark, Send, X } from "lucide-react";
 import Avatar from "./Avatar";
 import StatusBadge from "./StatusBadge";
+import AchievementsGrid from "./AchievementsGrid";
 import { useData } from "../context/DataContext";
 import { fmtDate } from "../data/constants";
 import { CLASSES, GUEST_LABELS, classifyAlumni, guestStatus } from "../data/faculty";
@@ -54,6 +55,13 @@ export default function AlumniProfileModal({ alumnus: a, saved, onToggleSave, on
           <h4>About</h4>
           <p className="muted">{a.bio || "No bio added yet."}</p>
         </div>
+
+        {a.achievements?.length > 0 && (
+          <div className="profile-section">
+            <h4>Achievements</h4>
+            <AchievementsGrid items={a.achievements} />
+          </div>
+        )}
 
         <div className="profile-section">
           <h4>Skills</h4>

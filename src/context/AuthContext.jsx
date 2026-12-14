@@ -1,5 +1,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { initialUsers } from "../data/mockData";
+import { initialUsers as demoUsers } from "../data/mockData";
+import { USE_MOCK_DATA } from "../data/config";
+
+// With demo data off, only the admin account is kept so someone can still log in
+const initialUsers = USE_MOCK_DATA ? demoUsers : demoUsers.filter((u) => u.role === "admin");
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);

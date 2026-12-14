@@ -1,6 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Save } from "lucide-react";
 import TagInput from "../components/TagInput";
+import PhotoUpload from "../components/PhotoUpload";
+import AchievementsEditor from "../components/AchievementsEditor";
+import { cleanLinkedInProfile } from "../data/profile";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
@@ -11,6 +15,7 @@ export default function AlumniProfileForm() {
   const { user } = useAuth();
   const { alumni, saveAlumniProfile } = useData();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const existing = alumni.find((a) => a.id === user.id);
 
   const [form, setForm] = useState(
@@ -18,7 +23,7 @@ export default function AlumniProfileForm() {
       id: user.id, name: user.name, company: "", role: "", industry: "", gradYear: 2022,
       branch: "", experience: 1, skills: [], expertise: [], topics: [],
       availability: "available", guestAvailability: "available", hoursPerWeek: 2, bio: "",
-      verified: user.status === "verified",
+      verified: user.status === "verified", photo: "", linkedinUrl: "", achievements: [],
     }
   );
   const [errors, setErrors] = useState({});
@@ -32,21 +37,25 @@ export default function AlumniProfileForm() {
     if (!form.role.trim()) err.role = "Role is required";
     if (!form.industry) err.industry = "Select an industry";
     if (form.skills.length === 0) err.skills = "Add at least one skill";
+    const linkedin = cleanLinkedInProfile(form.linkedinUrl);
+    if (linkedin === null) err.linkedinUrl = "Enter a linkedin.com profile link";
     setErrors(err);
     if (Object.keys(err).length) return toast("Please fix the highlighted fields", "error");
     saveAlumniProfile({
-      ...form, id: user.id,
+      ...form, id: user.id, linkedinUrl: linkedin || "",
       guestAvailability: form.guestAvailability || form.availability,
       gradYear: Number(form.gradYear), experience: Number(form.experience), hoursPerWeek: Number(form.hoursPerWeek),
     });
     toast("Profile saved");
+    navigate("/profile");
   };
 
   return (
     <div>
-      <h1 className="page-title">My Profile</h1>
+      <h1 className="page-title">Edit Profile</h1>
       <p className="page-sub">Students find and match with you using this information. Faculty use it to invite guests.</p>
       <form className="card" onSubmit={submit}>
+        <PhotoUpload name={form.name} value={form.photo} onChange={(v) => set("photo", v)} />
         <div className="form-grid">
           <div className="field">
             <label>Full name</label>
@@ -118,9 +127,16 @@ export default function AlumniProfileForm() {
           <TagInput value={form.topics} onChange={(v) => set("topics", v)} placeholder="e.g. Resume review" />
         </div>
         <div className="field">
-          <label>About you</label>
-          <textarea rows={3} value={form.bio} onChange={(e) => set("bio", e.target.value)} />
+          <label>Bio</label>
+          <textarea rows={3} maxLength={300} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="A few lines about you" />
+          <small className="muted">{(form.bio || "").length}/300</small>
         </div>
+        <div className="field">
+          <label>LinkedIn profile link</label>
+          <input value={form.linkedinUrl || ""} onChange={(e) => set("linkedinUrl", e.target.value)} placeholder="https://www.linkedin.com/in/your-name" />
+          {errors.linkedinUrl && <small className="field-error">{errors.linkedinUrl}</small>}
+        </div>
+        <AchievementsEditor value={form.achievements || []} onChange={(v) => set("achievements", v)} />
         <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
       </form>
     </div>

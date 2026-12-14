@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Send, UserX } from "lucide-react";
 import Avatar from "../components/Avatar";
+import AchievementsGrid from "../components/AchievementsGrid";
+import LinkedInMark from "../components/LinkedInMark";
 import MatchRing from "../components/MatchRing";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
@@ -37,6 +39,11 @@ export default function AlumniDetail() {
           <h1>{a.name}</h1>
           <p>{a.role} at {a.company}</p>
           <span className={`avail avail-${a.availability}`}>{AVAILABILITY[a.availability]}</span>
+          {a.linkedinUrl && (
+            <a className="pf-link" style={{ marginLeft: 8 }} href={a.linkedinUrl} target="_blank" rel="noreferrer noopener">
+              <LinkedInMark size={14} /> LinkedIn
+            </a>
+          )}
         </div>
         <div className="detail-cta">
           {existing ? (
@@ -57,6 +64,12 @@ export default function AlumniDetail() {
           <div className="card">
             <h3>About</h3>
             <p className="muted" style={{ marginTop: 8 }}>{a.bio || "No bio added yet."}</p>
+          </div>
+          <div className="card">
+            <h3>Achievements</h3>
+            <div style={{ marginTop: 10 }}>
+              <AchievementsGrid items={a.achievements || []} empty={<p className="muted">No achievements added yet.</p>} />
+            </div>
           </div>
           <div className="card">
             <h3>Skills</h3>

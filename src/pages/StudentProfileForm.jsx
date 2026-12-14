@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Save } from "lucide-react";
 import TagInput from "../components/TagInput";
+import PhotoUpload from "../components/PhotoUpload";
+import { cleanLinkedInProfile } from "../data/profile";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
@@ -10,12 +13,13 @@ export default function StudentProfileForm() {
   const { user } = useAuth();
   const { students, saveStudentProfile } = useData();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const existing = students.find((s) => s.id === user.id);
 
   const [form, setForm] = useState(
     () => existing || {
       id: user.id, name: user.name, branch: "", year: "", skills: [], interests: [],
-      targetRole: "", targetIndustry: "", bio: "",
+      targetRole: "", targetIndustry: "", bio: "", photo: "", linkedinUrl: "",
     }
   );
   const [errors, setErrors] = useState({});
@@ -28,17 +32,21 @@ export default function StudentProfileForm() {
     if (!form.branch) err.branch = "Select your branch";
     if (!form.year) err.year = "Select your year";
     if (form.skills.length === 0) err.skills = "Add at least one skill";
+    const linkedin = cleanLinkedInProfile(form.linkedinUrl);
+    if (linkedin === null) err.linkedinUrl = "Enter a linkedin.com profile link";
     setErrors(err);
     if (Object.keys(err).length) return toast("Please fix the highlighted fields", "error");
-    saveStudentProfile({ ...form, id: user.id });
+    saveStudentProfile({ ...form, id: user.id, linkedinUrl: linkedin || "" });
     toast("Profile saved");
+    navigate("/profile");
   };
 
   return (
     <div>
-      <h1 className="page-title">My Profile</h1>
+      <h1 className="page-title">Edit Profile</h1>
       <p className="page-sub">This information powers your alumni recommendations.</p>
       <form className="card" onSubmit={submit}>
+        <PhotoUpload name={form.name} value={form.photo} onChange={(v) => set("photo", v)} />
         <div className="form-grid">
           <div className="field">
             <label>Full name</label>
@@ -84,8 +92,14 @@ export default function StudentProfileForm() {
           <TagInput value={form.interests} onChange={(v) => set("interests", v)} placeholder="e.g. Data Science, Web Development" />
         </div>
         <div className="field">
-          <label>About you</label>
-          <textarea rows={3} value={form.bio} onChange={(e) => set("bio", e.target.value)} />
+          <label>Bio</label>
+          <textarea rows={3} maxLength={300} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="A few lines about you" />
+          <small className="muted">{(form.bio || "").length}/300</small>
+        </div>
+        <div className="field">
+          <label>LinkedIn profile link (optional)</label>
+          <input value={form.linkedinUrl || ""} onChange={(e) => set("linkedinUrl", e.target.value)} placeholder="https://www.linkedin.com/in/your-name" />
+          {errors.linkedinUrl && <small className="field-error">{errors.linkedinUrl}</small>}
         </div>
         <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
       </form>
