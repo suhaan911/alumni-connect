@@ -66,8 +66,18 @@ export function parseLinkedInPost(input) {
   }
   if (!urn) return null;
 
+  // linkedin.com/posts/priya-nayak_topic-activity-123... carries the author's name in the link
+  let author = "";
+  const a = text.match(/linkedin\.com\/posts\/([^_/?#]+)_/i);
+  if (a) {
+    const words = a[1].split("-");
+    if (words.length > 1 && /\d/.test(words[words.length - 1])) words.pop(); // random id LinkedIn adds
+    author = words.filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  }
+
   return {
     urn,
+    author,
     embed: `https://www.linkedin.com/embed/feed/update/${urn}`,
     url: `https://www.linkedin.com/feed/update/${urn}/`,
   };

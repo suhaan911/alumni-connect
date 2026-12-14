@@ -27,6 +27,7 @@ function Tile({ item, onOpen }) {
 }
 
 function Viewer({ item, onClose }) {
+  const [preview, setPreview] = useState(false);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "Escape") return;
@@ -53,17 +54,26 @@ function Viewer({ item, onClose }) {
         {item.image && <img className="pf-viewer-img" src={item.image} alt={item.title} />}
         {item.description && <p className="muted" style={{ margin: "10px 0" }}>{item.description}</p>}
         {isLi && item.linkedin && (
-          <>
-            <iframe
-              className="pf-embed"
-              src={item.linkedin.embed}
-              title={item.title}
-              loading="lazy"
-              allowFullScreen
-            />
-            <a className="btn btn-outline btn-sm" href={item.linkedin.url} target="_blank" rel="noreferrer noopener">
-              <ExternalLink size={15} /> Open on LinkedIn
+          <div className="pf-li-card">
+            <span className="pf-li-logo"><LinkedInMark size={26} /></span>
+            <div className="pf-li-text">
+              <strong>{item.linkedin.author ? `Post by ${item.linkedin.author}` : "Post on LinkedIn"}</strong>
+              <span className="muted small">Shared on LinkedIn</span>
+            </div>
+            <a className="btn btn-primary btn-sm" href={item.linkedin.url} target="_blank" rel="noreferrer noopener">
+              <ExternalLink size={15} /> View post
             </a>
+          </div>
+        )}
+        {isLi && item.linkedin && !preview && (
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setPreview(true)}>
+            Show preview here
+          </button>
+        )}
+        {isLi && item.linkedin && preview && (
+          <>
+            <iframe className="pf-embed" src={item.linkedin.embed} title={item.title} loading="lazy" allowFullScreen />
+            <small className="muted">Blank? The post may be private, or LinkedIn is blocking previews. Use View post instead.</small>
           </>
         )}
       </div>

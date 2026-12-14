@@ -53,7 +53,7 @@ export default function AchievementsEditor({ value = [], onChange, linkedinUrl =
       seen.add(post.urn);
       fresh.push({
         id: Date.now() + i, type: "linkedin", linkedin: post, date: "",
-        title: (lines.length === 1 && link.caption.trim()) || "LinkedIn post",
+        title: (lines.length === 1 && link.caption.trim()) || (post.author ? `Post by ${post.author}` : "LinkedIn post"),
       });
     });
     const room = MAX_ACHIEVEMENTS - value.length;

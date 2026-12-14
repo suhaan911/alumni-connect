@@ -75,3 +75,10 @@
 .pf-steps{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:.88rem;color:var(--muted)}
 .pf-steps strong{color:var(--text)}
 .pf-steps .btn{display:inline-flex;align-items:center;gap:6px}
+
+.pf-li-card{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--primary-soft)}
+.pf-li-logo{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#0a66c2,#004182);color:#fff}
+.pf-li-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pf-li-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-li-card .btn{flex:none;display:inline-flex;align-items:center;gap:6px}
+@media (max-width:700px){.pf-li-card{flex-wrap:wrap}.pf-li-card .btn{width:100%;justify-content:center}}
