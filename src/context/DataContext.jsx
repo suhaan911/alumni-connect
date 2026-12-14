@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
 import { seedEvents, migrateInvitations } from "../data/events";
+import { seedAchievements } from "../data/achievements";
+import { useToast } from "./ToastContext";
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
@@ -23,12 +25,16 @@ const upsert = (setList, item) =>
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 export function DataProvider({ children }) {
+  const { toast } = useToast();
+  const lastWarn = useRef(0);
+
   const [alumni, setAlumni] = useState(() => load("ac2_alumni", seedAlumni));
   const [students, setStudents] = useState(() => load("ac2_students", seedStudents));
   const [requests, setRequests] = useState(() => load("ac2_requests", seedRequests));
   const [messages, setMessages] = useState(() => load("ac2_messages", seedMessages));
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", seedOpportunities));
   const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
+  const [achievements, setAchievements] = useState(() => load("ac2_achievements", seedAchievements));
 
   // Events and invitations are loaded together so older invitations get linked to an event
   const [boot] = useState(() =>
@@ -37,14 +43,27 @@ export function DataProvider({ children }) {
   const [events, setEvents] = useState(boot.events);
   const [invitations, setInvitations] = useState(boot.invitations);
 
-  useEffect(() => localStorage.setItem("ac2_alumni", JSON.stringify(alumni)), [alumni]);
-  useEffect(() => localStorage.setItem("ac2_students", JSON.stringify(students)), [students]);
-  useEffect(() => localStorage.setItem("ac2_requests", JSON.stringify(requests)), [requests]);
-  useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
-  useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
-  useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
-  useEffect(() => localStorage.setItem("ac2_events", JSON.stringify(events)), [events]);
-  useEffect(() => localStorage.setItem("ac2_shortlist", JSON.stringify(shortlist)), [shortlist]);
+  // Saves to the browser; images can fill the storage, so warn (at most once every few seconds) instead of crashing
+  const persist = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      if (Date.now() - lastWarn.current > 4000) {
+        lastWarn.current = Date.now();
+        toast("Browser storage is full. Remove some images and try again.", "error");
+      }
+    }
+  };
+
+  useEffect(() => persist("ac2_alumni", alumni), [alumni]);
+  useEffect(() => persist("ac2_students", students), [students]);
+  useEffect(() => persist("ac2_requests", requests), [requests]);
+  useEffect(() => persist("ac2_messages", messages), [messages]);
+  useEffect(() => persist("ac2_opps", opportunities), [opportunities]);
+  useEffect(() => persist("ac2_invites", invitations), [invitations]);
+  useEffect(() => persist("ac2_events", events), [events]);
+  useEffect(() => persist("ac2_shortlist", shortlist), [shortlist]);
+  useEffect(() => persist("ac2_achievements", achievements), [achievements]);
 
   // ---- These functions are what the Flask API will replace later ----
   const saveStudentProfile = (p) => upsert(setStudents, p);
@@ -83,6 +102,14 @@ export function DataProvider({ children }) {
     setOpportunities((prev) => prev.map((x) => (x.id === o.id ? o : x)));
   const deleteOpportunity = (id) =>
     setOpportunities((prev) => prev.filter((x) => x.id !== id));
+
+  // ---- Alumni achievements (profile posts and certificates) ----
+  const addAchievement = (a) =>
+    setAchievements((prev) => [{ ...a, id: Date.now(), createdAt: today() }, ...prev]);
+  const updateAchievement = (a) =>
+    setAchievements((prev) => prev.map((x) => (x.id === a.id ? a : x)));
+  const deleteAchievement = (id) =>
+    setAchievements((prev) => prev.filter((x) => x.id !== id));
 
   // ---- Faculty events ----
   const addEvent = (data) => {
@@ -145,10 +172,11 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities, invitations, shortlist, events,
+        alumni, students, requests, messages, opportunities, invitations, shortlist, events, achievements,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
+        addAchievement, updateAchievement, deleteAchievement,
         addEvent, updateEvent, deleteEvent,
         sendInvitations, respondInvitation, withdrawInvitation,
         toggleShortlist, setShortlistNote,

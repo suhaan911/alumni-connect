@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { KeyRound, Save } from "lucide-react";
 import Avatar from "../components/Avatar";
+import PhotoUpload from "../components/PhotoUpload";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { DEPARTMENTS } from "../data/accounts";
@@ -13,6 +14,7 @@ export default function Account() {
 
   const [form, setForm] = useState({
     name: user.name,
+    photo: user.photo || "",
     department: user.department || "",
     designation: user.designation || "",
   });
@@ -24,7 +26,7 @@ export default function Account() {
     e.preventDefault();
     if (!form.name.trim()) return setErrors({ name: "Name is required" });
     setErrors({});
-    const patch = { name: form.name.trim() };
+    const patch = { name: form.name.trim(), photo: form.photo };
     if (user.role === "faculty") {
       patch.department = form.department;
       patch.designation = form.designation.trim();
@@ -67,6 +69,7 @@ export default function Account() {
 
           {editable ? (
             <form onSubmit={saveProfile}>
+              <PhotoUpload value={form.photo} name={form.name} onChange={(v) => setForm({ ...form, photo: v })} />
               <div className="field">
                 <label>Full name</label>
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -96,7 +99,7 @@ export default function Account() {
             </form>
           ) : (
             <p className="muted">
-              Your name and profile details are managed on the <Link to="/profile" style={{ color: "var(--primary)", fontWeight: 600 }}>Profile</Link> page.
+              Your photo, bio and details are managed on your <Link to="/profile" style={{ color: "var(--primary)", fontWeight: 600 }}>Profile</Link> page.
               You can change your password here.
             </p>
           )}

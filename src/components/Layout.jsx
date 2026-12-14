@@ -5,6 +5,7 @@ import {
   Award, Mail, Bookmark, UserCog, CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./NotificationBell";
 
@@ -72,7 +73,7 @@ export default function Layout() {
             <NotificationBell />
             <ThemeToggle />
             <Link to="/account" className="user-chip" title="My account">
-              <div className="avatar">{user.name[0]}</div>
+              <Avatar name={user.name} size={38} />
               <div><span>{user.name}</span><small>{user.role}</small></div>
             </Link>
           </div>

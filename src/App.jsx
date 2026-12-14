@@ -11,6 +11,7 @@ import Register from "./pages/Register";
 import Pending from "./pages/Pending";
 import DashboardHome from "./pages/DashboardHome";
 import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
 import Account from "./pages/Account";
 import FindAlumni from "./pages/FindAlumni";
 import AlumniDetail from "./pages/AlumniDetail";
@@ -49,6 +50,7 @@ export default function App() {
                   <Route path="/dashboard" element={<DashboardHome />} />
                   <Route path="/account" element={<Account />} />
                   <Route path="/profile" element={guard(["student", "alumni"], <Profile />)} />
+                  <Route path="/profile/edit" element={guard(["student", "alumni"], <EditProfile />)} />
                   <Route path="/messages" element={guard(["student", "alumni"], <Messages />)} />
 
                   {/* Student */}

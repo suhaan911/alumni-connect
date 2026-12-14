@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Save } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Save } from "lucide-react";
+import PhotoUpload from "../components/PhotoUpload";
 import TagInput from "../components/TagInput";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
@@ -10,11 +12,12 @@ export default function StudentProfileForm() {
   const { user } = useAuth();
   const { students, saveStudentProfile } = useData();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const existing = students.find((s) => s.id === user.id);
 
   const [form, setForm] = useState(
     () => existing || {
-      id: user.id, name: user.name, branch: "", year: "", skills: [], interests: [],
+      id: user.id, name: user.name, photo: "", branch: "", year: "", skills: [], interests: [],
       targetRole: "", targetIndustry: "", bio: "",
     }
   );
@@ -32,13 +35,17 @@ export default function StudentProfileForm() {
     if (Object.keys(err).length) return toast("Please fix the highlighted fields", "error");
     saveStudentProfile({ ...form, id: user.id });
     toast("Profile saved");
+    navigate("/profile");
   };
 
   return (
     <div>
-      <h1 className="page-title">My Profile</h1>
-      <p className="page-sub">This information powers your alumni recommendations.</p>
+      <Link to="/profile" className="back-btn"><ArrowLeft size={18} /> Back to profile</Link>
+      <h1 className="page-title">Edit Profile</h1>
+      <p className="page-sub">Only you can change these details. They also power your alumni recommendations.</p>
       <form className="card" onSubmit={submit}>
+        <PhotoUpload value={form.photo} name={form.name} onChange={(v) => set("photo", v)} />
+
         <div className="form-grid">
           <div className="field">
             <label>Full name</label>
@@ -84,10 +91,15 @@ export default function StudentProfileForm() {
           <TagInput value={form.interests} onChange={(v) => set("interests", v)} placeholder="e.g. Data Science, Web Development" />
         </div>
         <div className="field">
-          <label>About you</label>
-          <textarea rows={3} value={form.bio} onChange={(e) => set("bio", e.target.value)} />
+          <label>Bio ({(form.bio || "").length}/300)</label>
+          <textarea rows={3} maxLength={300} value={form.bio} onChange={(e) => set("bio", e.target.value)}
+            placeholder="A short line about you and what you are aiming for" />
         </div>
-        <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
+
+        <div className="modal-actions" style={{ justifyContent: "flex-start" }}>
+          <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
+          <Link to="/profile" className="btn btn-outline">Cancel</Link>
+        </div>
       </form>
     </div>
   );

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Save } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Save } from "lucide-react";
+import PhotoUpload from "../components/PhotoUpload";
 import TagInput from "../components/TagInput";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
@@ -11,11 +13,12 @@ export default function AlumniProfileForm() {
   const { user } = useAuth();
   const { alumni, saveAlumniProfile } = useData();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const existing = alumni.find((a) => a.id === user.id);
 
   const [form, setForm] = useState(
     () => existing || {
-      id: user.id, name: user.name, company: "", role: "", industry: "", gradYear: 2022,
+      id: user.id, name: user.name, photo: "", company: "", role: "", industry: "", gradYear: 2022,
       branch: "", experience: 1, skills: [], expertise: [], topics: [],
       availability: "available", guestAvailability: "available", hoursPerWeek: 2, bio: "",
       verified: user.status === "verified",
@@ -40,13 +43,17 @@ export default function AlumniProfileForm() {
       gradYear: Number(form.gradYear), experience: Number(form.experience), hoursPerWeek: Number(form.hoursPerWeek),
     });
     toast("Profile saved");
+    navigate("/profile");
   };
 
   return (
     <div>
-      <h1 className="page-title">My Profile</h1>
-      <p className="page-sub">Students find and match with you using this information. Faculty use it to invite guests.</p>
+      <Link to="/profile" className="back-btn"><ArrowLeft size={18} /> Back to profile</Link>
+      <h1 className="page-title">Edit Profile</h1>
+      <p className="page-sub">Only you can change these details. Students find you with them, and faculty use them to invite guests.</p>
       <form className="card" onSubmit={submit}>
+        <PhotoUpload value={form.photo} name={form.name} onChange={(v) => set("photo", v)} />
+
         <div className="form-grid">
           <div className="field">
             <label>Full name</label>
@@ -118,10 +125,15 @@ export default function AlumniProfileForm() {
           <TagInput value={form.topics} onChange={(v) => set("topics", v)} placeholder="e.g. Resume review" />
         </div>
         <div className="field">
-          <label>About you</label>
-          <textarea rows={3} value={form.bio} onChange={(e) => set("bio", e.target.value)} />
+          <label>Bio ({(form.bio || "").length}/300)</label>
+          <textarea rows={3} maxLength={300} value={form.bio} onChange={(e) => set("bio", e.target.value)}
+            placeholder="A short line about you and how you can help students" />
         </div>
-        <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
+
+        <div className="modal-actions" style={{ justifyContent: "flex-start" }}>
+          <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
+          <Link to="/profile" className="btn btn-outline">Cancel</Link>
+        </div>
       </form>
     </div>
   );
