@@ -71,3 +71,7 @@
   .pf-tabs{gap:20px}
   .pf-embed{height:420px}
 }
+
+.pf-steps{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:.88rem;color:var(--muted)}
+.pf-steps strong{color:var(--text)}
+.pf-steps .btn{display:inline-flex;align-items:center;gap:6px}

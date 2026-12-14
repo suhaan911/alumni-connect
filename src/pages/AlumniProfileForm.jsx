@@ -136,7 +136,7 @@ export default function AlumniProfileForm() {
           <input value={form.linkedinUrl || ""} onChange={(e) => set("linkedinUrl", e.target.value)} placeholder="https://www.linkedin.com/in/your-name" />
           {errors.linkedinUrl && <small className="field-error">{errors.linkedinUrl}</small>}
         </div>
-        <AchievementsEditor value={form.achievements || []} onChange={(v) => set("achievements", v)} />
+        <AchievementsEditor value={form.achievements || []} onChange={(v) => set("achievements", v)} linkedinUrl={form.linkedinUrl} />
         <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
       </form>
     </div>

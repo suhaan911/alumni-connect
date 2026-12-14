@@ -87,3 +87,11 @@ export function cleanLinkedInProfile(input) {
 }
 
 export const handleFromEmail = (email = "") => email.split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "");
+
+// Page on LinkedIn that lists a member's own posts, so they can copy post links from it
+export function linkedInActivityUrl(profileUrl) {
+  const clean = cleanLinkedInProfile(profileUrl);
+  if (!clean) return "https://www.linkedin.com/in/me/recent-activity/all/";
+  const u = new URL(clean);
+  return `${u.origin}${u.pathname.replace(/\/+$/, "")}/recent-activity/all/`;
+}

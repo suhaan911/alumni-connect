@@ -1,15 +1,15 @@
 import { useRef, useState } from "react";
-import { Award, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { Award, ExternalLink, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useToast } from "../context/ToastContext";
 import {
-  ACHIEVEMENT_TYPES, MAX_ACHIEVEMENTS, parseLinkedInPost, resizeImage,
+  ACHIEVEMENT_TYPES, MAX_ACHIEVEMENTS, linkedInActivityUrl, parseLinkedInPost, resizeImage,
 } from "../data/profile";
 import LinkedInMark from "./LinkedInMark";
 import "../profile.css";
 
 const blank = { title: "", type: "certificate", issuer: "", date: "", description: "", image: "" };
 
-export default function AchievementsEditor({ value = [], onChange }) {
+export default function AchievementsEditor({ value = [], onChange, linkedinUrl = "" }) {
   const { toast } = useToast();
   const [mode, setMode] = useState(null); // null | "manual" | "linkedin"
   const [draft, setDraft] = useState(blank);
@@ -39,18 +39,31 @@ export default function AchievementsEditor({ value = [], onChange }) {
     toast("Added. Remember to save your profile.");
   };
 
+  // One link per line, so several posts can be added in one go
   const addLinkedIn = () => {
-    const post = parseLinkedInPost(link.text);
-    if (!post) {
-      return toast("That does not look like a LinkedIn post link. Copy it from the post's ⋯ menu.", "error");
+    const lines = link.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return toast("Paste at least one LinkedIn post link", "error");
+    const seen = new Set(value.map((a) => a.linkedin?.urn).filter(Boolean));
+    const fresh = [];
+    let bad = 0, dup = 0;
+    lines.forEach((line, i) => {
+      const post = parseLinkedInPost(line);
+      if (!post) return bad++;
+      if (seen.has(post.urn)) return dup++;
+      seen.add(post.urn);
+      fresh.push({
+        id: Date.now() + i, type: "linkedin", linkedin: post, date: "",
+        title: (lines.length === 1 && link.caption.trim()) || "LinkedIn post",
+      });
+    });
+    const room = MAX_ACHIEVEMENTS - value.length;
+    if (!fresh.length) {
+      return toast(dup ? "Those posts are already added" : "That does not look like a LinkedIn post link. Copy it from the post's ⋯ menu.", "error");
     }
-    if (value.some((a) => a.linkedin?.urn === post.urn)) return toast("This post is already added", "error");
-    onChange([
-      { id: Date.now(), type: "linkedin", title: link.caption.trim() || "LinkedIn post", linkedin: post, date: "" },
-      ...value,
-    ]);
+    onChange([...fresh.slice(0, room), ...value]);
     close();
-    toast("LinkedIn post added. Remember to save your profile.");
+    const extra = [bad && `${bad} not recognised`, dup && `${dup} already added`, fresh.length > room && `${fresh.length - room} over the limit`].filter(Boolean);
+    toast(`${Math.min(fresh.length, room)} LinkedIn post${fresh.length === 1 ? "" : "s"} added${extra.length ? ` (${extra.join(", ")})` : ""}. Remember to save your profile.`);
   };
 
   const remove = (id) => onChange(value.filter((a) => a.id !== id));
@@ -125,20 +138,39 @@ export default function AchievementsEditor({ value = [], onChange }) {
 
       {mode === "linkedin" && (
         <div className="pf-draft">
+          <ol className="pf-steps">
+            <li>
+              {linkedinUrl ? (
+                <a className="btn btn-outline btn-sm" href={linkedInActivityUrl(linkedinUrl)} target="_blank" rel="noreferrer noopener">
+                  <LinkedInMark size={15} /> Open my LinkedIn posts <ExternalLink size={13} />
+                </a>
+              ) : (
+                <span className="muted small">Add your LinkedIn profile link above first, then a button to open your posts appears here.</span>
+              )}
+            </li>
+            <li>On a post, click the <strong>⋯</strong> menu and choose <strong>Copy link to post</strong>.</li>
+            <li>Paste it below. For several posts, paste one link per line. Posts must be public.</li>
+          </ol>
           <div className="field">
-            <label>LinkedIn post link</label>
-            <input value={link.text} onChange={(e) => setLink((l) => ({ ...l, text: e.target.value }))} placeholder="https://www.linkedin.com/posts/..." />
-            <small className="muted">
-              On LinkedIn, open your post, click the ⋯ menu and choose <strong>Copy link to post</strong>.
-              You can also paste the code from <strong>Embed this post</strong>. The post must be public.
-            </small>
+            <label>LinkedIn post links</label>
+            <textarea
+              rows={3} value={link.text}
+              onChange={(e) => setLink((l) => ({ ...l, text: e.target.value }))}
+              placeholder={"https://www.linkedin.com/posts/...\nhttps://www.linkedin.com/posts/..."}
+            />
+            {link.text.trim() && (
+              <small className="muted">
+                {link.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).filter((l) => parseLinkedInPost(l)).length} of{" "}
+                {link.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length} recognised
+              </small>
+            )}
           </div>
           <div className="field">
-            <label>Short caption (optional)</label>
+            <label>Short caption (optional, used when adding a single post)</label>
             <input value={link.caption} onChange={(e) => setLink((l) => ({ ...l, caption: e.target.value }))} placeholder="e.g. Promoted to Senior Engineer" />
           </div>
           <div className="pf-photo-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={addLinkedIn}>Add post</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={addLinkedIn}>Add posts</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={close}><X size={15} /> Cancel</button>
           </div>
         </div>
