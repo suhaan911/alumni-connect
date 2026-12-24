@@ -1,5 +1,5 @@
 export const initialUsers = [
-  { id: 1, name: "Aarav Shetty", email: "student@demo.com", password: "1234", role: "student", status: "verified" },
+  { id: 1, name: "Aarav Shetty", email: "student@demo.com", password: "1234", role: "student", status: "verified", gradYear: 2028 },
   { id: 2, name: "Priya Nayak", email: "alumni@demo.com", password: "1234", role: "alumni", status: "verified", company: "Infosys", gradYear: 2021 },
   { id: 3, name: "Rohan Kamath", email: "pending@demo.com", password: "1234", role: "alumni", status: "pending", company: "Capgemini", gradYear: 2024 },
   { id: 4, name: "Admin", email: "admin@demo.com", password: "1234", role: "admin", status: "verified" },

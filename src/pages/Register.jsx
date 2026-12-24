@@ -2,13 +2,19 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { GRADUATION_MONTH_NAME, isDegreeComplete, suggestGradYear } from "../services/graduation";
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [role, setRole] = useState(params.get("role") === "alumni" ? "alumni" : "student");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    gradYear: String(suggestGradYear("4th Year")),
+  });
   const [error, setError] = useState("");
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -16,9 +22,17 @@ export default function Register() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (form.password.length < 4) return setError("Password must be at least 4 characters");
-    const res = register({ ...form, email: form.email.trim(), role });
+    let gradYear;
+    if (role === "student") {
+      gradYear = Number(form.gradYear);
+      if (!Number.isInteger(gradYear) || gradYear < 1990 || gradYear > 2035) {
+        return setError("Enter a valid expected graduation year (1990–2035)");
+      }
+    }
+    const res = register({ ...form, email: form.email.trim(), role, gradYear });
     if (!res.ok) return setError(res.error);
-    navigate(role === "alumni" ? "/pending" : "/dashboard");
+    if (role === "alumni") return navigate("/pending");
+    navigate(isDegreeComplete(gradYear) ? "/profile/edit" : "/dashboard");
   };
 
   return (
@@ -39,6 +53,15 @@ export default function Register() {
             <input name="email" type="email" required value={form.email} onChange={change} /></div>
           <div className="field"><label>Password</label>
             <input name="password" type="password" required value={form.password} onChange={change} /></div>
+          {role === "student" && (
+            <div className="field">
+              <label>Expected graduation year</label>
+              <input name="gradYear" type="number" min="1990" max="2035" required value={form.gradYear} onChange={change} />
+              <small className="muted">
+                Your account automatically converts to Alumni after {GRADUATION_MONTH_NAME} of this year.
+              </small>
+            </div>
+          )}
           <button className="btn btn-primary btn-block">Register</button>
         </form>
         <p className="auth-foot">Already have an account? <Link to="/login">Login</Link></p>

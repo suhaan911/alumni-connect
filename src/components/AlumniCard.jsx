@@ -11,8 +11,8 @@ export default function AlumniCard({ alumnus: a, match, onRequest, index = 0 }) 
         <Avatar name={a.name} size={52} />
         <div className="alumni-meta">
           <h3><Link to={`/alumni/${a.id}`}>{a.name}</Link></h3>
-          <p className="muted">{a.role}</p>
-          <p className="muted small"><Building2 size={13} /> {a.company}</p>
+          <p className="muted">{a.role || "Recent Graduate"}</p>
+          <p className="muted small"><Building2 size={13} /> {a.company || "Company not added"}</p>
         </div>
         {match && <MatchRing value={match.score} />}
       </div>
@@ -29,7 +29,7 @@ export default function AlumniCard({ alumnus: a, match, onRequest, index = 0 }) 
 
       <div className="alumni-foot">
         <span className={`avail avail-${a.availability}`}>{AVAILABILITY[a.availability]}</span>
-        <span className="muted small"><GraduationCap size={13} /> {a.industry} · Class of {a.gradYear}</span>
+        <span className="muted small"><GraduationCap size={13} /> {a.industry || "Alumni"} · Class of {a.gradYear}</span>
       </div>
 
       <div className="card-actions">

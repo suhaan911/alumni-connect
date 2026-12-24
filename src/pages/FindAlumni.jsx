@@ -16,14 +16,14 @@ export default function FindAlumni() {
   const [target, setTarget] = useState(null);
 
   const list = alumni.filter((a) => a.verified);
-  const skills = [...new Set(list.flatMap((a) => a.skills))].sort();
-  const companies = [...new Set(list.map((a) => a.company))].sort();
-  const years = [...new Set(list.map((a) => a.gradYear))].sort((a, b) => b - a);
+  const skills = [...new Set(list.flatMap((a) => a.skills || []))].sort();
+  const companies = [...new Set(list.map((a) => a.company).filter(Boolean))].sort();
+  const years = [...new Set(list.map((a) => a.gradYear).filter(Boolean))].sort((a, b) => b - a);
 
   const text = q.trim().toLowerCase();
   const results = list.filter((a) => {
-    if (text && ![a.name, a.company, a.role, ...a.skills].join(" ").toLowerCase().includes(text)) return false;
-    if (skill && !a.skills.includes(skill)) return false;
+    if (text && ![a.name, a.company, a.role, ...(a.skills || [])].join(" ").toLowerCase().includes(text)) return false;
+    if (skill && !(a.skills || []).includes(skill)) return false;
     if (industry && a.industry !== industry) return false;
     if (company && a.company !== company) return false;
     if (year && String(a.gradYear) !== year) return false;

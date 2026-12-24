@@ -13,7 +13,7 @@ const TABS = ["all", "pending", "accepted", "declined", "completed"];
 
 export default function IncomingRequests() {
   const { user } = useAuth();
-  const { requests, students, updateRequestStatus } = useData();
+  const { requests, students, alumni, updateRequestStatus } = useData();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [tab, setTab] = useState("all");
@@ -45,7 +45,10 @@ export default function IncomingRequests() {
         <div className="stack">
           {shown.map((r) => {
             const s = students.find((x) => x.id === r.studentId);
-            const name = s?.name || "Student";
+            const fallbackAlumnus = !s ? alumni.find((x) => x.id === r.studentId) : null;
+            const person = s || fallbackAlumnus;
+            const name = person?.name || "Student";
+            const meta = s ? `${s.branch} · ${s.year}` : fallbackAlumnus ? `${fallbackAlumnus.branch ? fallbackAlumnus.branch + " · " : ""}Class of ${fallbackAlumnus.gradYear}` : "";
             return (
               <div className="card req-card" key={r.id}>
                 <Avatar name={name} size={48} />
@@ -53,11 +56,11 @@ export default function IncomingRequests() {
                   <div className="req-top">
                     <div>
                       <h3>{name}</h3>
-                      <p className="muted small">{s ? `${s.branch} · ${s.year}` : ""}</p>
+                      <p className="muted small">{meta}</p>
                     </div>
                     <StatusBadge status={r.status} />
                   </div>
-                  {s && <div className="chips">{s.skills.map((k) => <span className="chip" key={k}>{k}</span>)}</div>}
+                  {person?.skills?.length > 0 && <div className="chips">{person.skills.map((k) => <span className="chip" key={k}>{k}</span>)}</div>}
                   <p><strong>{r.topic}</strong></p>
                   <p className="muted">{r.purpose}</p>
                   <p className="muted small" style={{ marginTop: 6 }}>Received {fmtDate(r.createdAt)}</p>

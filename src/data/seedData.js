@@ -14,12 +14,12 @@ export const seedAlumni = [
 ];
 
 export const seedStudents = [
-  { id: 1, name: "Aarav Shetty", branch: "AI & Data Science", year: "3rd Year", skills: ["Python", "SQL", "Machine Learning"], interests: ["Data Science", "Analytics"], targetRole: "Data Analyst", targetIndustry: "Data Science", bio: "Third-year student looking for an analytics internship." },
-  { id: 201, name: "Sneha Pai", branch: "Computer Science", year: "4th Year", skills: ["Java", "DSA"], interests: ["Software Engineering"], targetRole: "Software Engineer", targetIndustry: "Software", bio: "Preparing for campus placements." },
-  { id: 202, name: "Vivek Rao", branch: "AI & Data Science", year: "3rd Year", skills: ["Python", "Pandas"], interests: ["Machine Learning"], targetRole: "ML Engineer", targetIndustry: "Data Science", bio: "Building ML mini projects." },
-  { id: 203, name: "Divya Shenoy", branch: "AI & Data Science", year: "4th Year", skills: ["SQL", "Power BI"], interests: ["Analytics"], targetRole: "Data Analyst", targetIndustry: "Data Science", bio: "Wants resume feedback." },
-  { id: 204, name: "Arjun Nayak", branch: "AI & Data Science", year: "2nd Year", skills: ["Python"], interests: ["Data Science"], targetRole: "Data Scientist", targetIndustry: "Data Science", bio: "Just starting with data science." },
-  { id: 205, name: "Pooja Hegde", branch: "Electronics", year: "3rd Year", skills: ["Embedded C", "IoT"], interests: ["Embedded"], targetRole: "Embedded Engineer", targetIndustry: "Core Engineering", bio: "Interested in IoT." },
+  { id: 1, name: "Aarav Shetty", branch: "AI & Data Science", year: "3rd Year", gradYear: 2028, skills: ["Python", "SQL", "Machine Learning"], interests: ["Data Science", "Analytics"], targetRole: "Data Analyst", targetIndustry: "Data Science", bio: "Third-year student looking for an analytics internship." },
+  { id: 201, name: "Sneha Pai", branch: "Computer Science", year: "4th Year", gradYear: 2027, skills: ["Java", "DSA"], interests: ["Software Engineering"], targetRole: "Software Engineer", targetIndustry: "Software", bio: "Preparing for campus placements." },
+  { id: 202, name: "Vivek Rao", branch: "AI & Data Science", year: "3rd Year", gradYear: 2028, skills: ["Python", "Pandas"], interests: ["Machine Learning"], targetRole: "ML Engineer", targetIndustry: "Data Science", bio: "Building ML mini projects." },
+  { id: 203, name: "Divya Shenoy", branch: "AI & Data Science", year: "4th Year", gradYear: 2027, skills: ["SQL", "Power BI"], interests: ["Analytics"], targetRole: "Data Analyst", targetIndustry: "Data Science", bio: "Wants resume feedback." },
+  { id: 204, name: "Arjun Nayak", branch: "AI & Data Science", year: "2nd Year", gradYear: 2029, skills: ["Python"], interests: ["Data Science"], targetRole: "Data Scientist", targetIndustry: "Data Science", bio: "Just starting with data science." },
+  { id: 205, name: "Pooja Hegde", branch: "Electronics", year: "3rd Year", gradYear: 2028, skills: ["Embedded C", "IoT"], interests: ["Embedded"], targetRole: "Embedded Engineer", targetIndustry: "Core Engineering", bio: "Interested in IoT." },
 ];
 
 export const seedRequests = [

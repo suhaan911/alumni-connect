@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ShieldCheck, X } from "lucide-react";
+import { Check, GraduationCap, ShieldCheck, X } from "lucide-react";
 import Avatar from "../components/Avatar";
 import ConfirmModal from "../components/ConfirmModal";
 import EmptyState from "../components/EmptyState";
@@ -7,19 +7,21 @@ import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
 
-const TAB_LABELS = { pending: "Pending", verified: "Approved", rejected: "Rejected" };
+const TAB_LABELS = { pending: "Pending", verified: "Approved", rejected: "Rejected", students: "Students" };
 const BADGE = { pending: "badge-pending", verified: "badge-accepted", rejected: "badge-declined" };
 
 export default function Verification() {
   const { users, setUserStatus } = useAuth();
-  const { setAlumniVerified } = useData();
+  const { students, setAlumniVerified, graduateStudent } = useData();
   const { toast } = useToast();
   const [tab, setTab] = useState("pending");
-  const [action, setAction] = useState(null); // { user, type: "approve" | "reject" }
+  const [action, setAction] = useState(null); // { user, type: "approve" | "reject" | "graduate" }
 
   const alumniUsers = users.filter((u) => u.role === "alumni");
-  const list = alumniUsers.filter((u) => u.status === tab);
-  const count = (s) => alumniUsers.filter((u) => u.status === s).length;
+  const studentUsers = users.filter((u) => u.role === "student");
+  const isStudentsTab = tab === "students";
+  const list = isStudentsTab ? studentUsers : alumniUsers.filter((u) => u.status === tab);
+  const count = (s) => (s === "students" ? studentUsers.length : alumniUsers.filter((u) => u.status === s).length);
 
   const confirm = () => {
     const { user: u, type } = action;
@@ -27,10 +29,16 @@ export default function Verification() {
       setUserStatus(u.id, "verified");
       setAlumniVerified(u.id, true);
       toast(`${u.name} approved`);
-    } else {
+    } else if (type === "reject") {
       setUserStatus(u.id, "rejected");
       setAlumniVerified(u.id, false);
       toast(`${u.name} rejected`, "error");
+    } else if (type === "graduate") {
+      const profile = students.find((s) => s.id === u.id);
+      const gradYear = profile?.gradYear || u.gradYear || new Date().getFullYear();
+      const res = graduateStudent(u.id, gradYear);
+      if (res.ok) toast(`${u.name} converted to verified alumni`);
+      else toast(res.error || "Could not convert student", "error");
     }
     setAction(null);
   };
@@ -38,7 +46,7 @@ export default function Verification() {
   return (
     <div>
       <h1 className="page-title">Alumni Verification</h1>
-      <p className="page-sub">Approve alumni before they become visible to students.</p>
+      <p className="page-sub">Approve alumni before they become visible to students, or mark graduating students as alumni.</p>
 
       <div className="tabs">
         {Object.keys(TAB_LABELS).map((t) => (
@@ -49,7 +57,42 @@ export default function Verification() {
       </div>
 
       {list.length === 0 ? (
-        <EmptyState icon={ShieldCheck} title={`No ${TAB_LABELS[tab].toLowerCase()} accounts`} text="Nothing to show in this list right now." />
+        <EmptyState
+          icon={isStudentsTab ? GraduationCap : ShieldCheck}
+          title={isStudentsTab ? "No student accounts" : `No ${TAB_LABELS[tab].toLowerCase()} accounts`}
+          text="Nothing to show in this list right now."
+        />
+      ) : isStudentsTab ? (
+        <div className="card table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>Student</th><th>Branch</th><th>Year</th><th>Expected grad</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {list.map((u) => {
+                const p = students.find((s) => s.id === u.id);
+                return (
+                  <tr key={u.id}>
+                    <td>
+                      <div className="cell-person">
+                        <Avatar name={u.name} size={38} />
+                        <div><strong>{u.name}</strong><p className="muted small">{u.email}</p></div>
+                      </div>
+                    </td>
+                    <td>{p?.branch || "—"}</td>
+                    <td>{p?.year || "—"}</td>
+                    <td>{p?.gradYear || u.gradYear || "—"}</td>
+                    <td>
+                      <button className="btn btn-primary btn-sm" onClick={() => setAction({ user: u, type: "graduate" })}>
+                        <GraduationCap size={14} /> Mark as Graduated
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="card table-wrap">
           <table className="table">
@@ -91,13 +134,27 @@ export default function Verification() {
 
       {action && (
         <ConfirmModal
-          title={action.type === "approve" ? "Approve alumnus?" : "Reject alumnus?"}
+          title={
+            action.type === "approve"
+              ? "Approve alumnus?"
+              : action.type === "reject"
+                ? "Reject alumnus?"
+                : "Mark student as graduated?"
+          }
           message={
             action.type === "approve"
               ? `${action.user.name} will become visible to students and can start mentoring.`
-              : `${action.user.name} will not be able to use the platform.`
+              : action.type === "reject"
+                ? `${action.user.name} will not be able to use the platform.`
+                : `${action.user.name} will be converted to a verified Alumni account and their existing profile details will be carried over.`
           }
-          confirmLabel={action.type === "approve" ? "Approve" : "Reject"}
+          confirmLabel={
+            action.type === "approve"
+              ? "Approve"
+              : action.type === "reject"
+                ? "Reject"
+                : "Convert to Alumni"
+          }
           danger={action.type === "reject"}
           onConfirm={confirm} onClose={() => setAction(null)}
         />

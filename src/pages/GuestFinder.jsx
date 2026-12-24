@@ -40,11 +40,11 @@ export default function GuestFinder() {
   const all = alumni
     .filter((a) => a.verified)
     .map((a) => ({ ...a, cls: classifyAlumni(a), guest: guestStatus(a) }));
-  const years = [...new Set(all.map((a) => a.gradYear))].sort((a, b) => b - a);
+  const years = [...new Set(all.map((a) => a.gradYear).filter(Boolean))].sort((a, b) => b - a);
   const text = q.trim().toLowerCase();
 
   const base = all.filter((a) => {
-    if (text && ![a.name, a.company, a.role, ...a.skills, ...a.expertise].join(" ").toLowerCase().includes(text)) return false;
+    if (text && ![a.name, a.company, a.role, ...(a.skills || []), ...(a.expertise || [])].join(" ").toLowerCase().includes(text)) return false;
     if (avail && a.guest !== avail) return false;
     if (industry && a.industry !== industry) return false;
     if (year && String(a.gradYear) !== year) return false;
@@ -132,8 +132,8 @@ export default function GuestFinder() {
                   <Avatar name={a.name} size={52} />
                   <div className="alumni-meta">
                     <h3>{a.name}</h3>
-                    <p className="muted">{a.role}</p>
-                    <p className="muted small"><Building2 size={13} /> {a.company}</p>
+                    <p className="muted">{a.role || "Recent Graduate"}</p>
+                    <p className="muted small"><Building2 size={13} /> {a.company || "Company not added"}</p>
                   </div>
                 </div>
                 <div className="chips">
@@ -145,7 +145,7 @@ export default function GuestFinder() {
                   {a.expertise.slice(0, 3).map((s) => <span className="chip" key={s}>{s}</span>)}
                 </div>
                 <p className="muted small" style={{ margin: "4px 0 14px" }}>
-                  {a.industry} · Class of {a.gradYear} · {a.experience} yrs experience
+                  {a.industry || "Alumni"} · Class of {a.gradYear} · {a.experience} yrs experience
                 </p>
                 <div className="card-actions">
                   <button className="btn btn-outline btn-sm" onClick={() => setViewing(a)}>

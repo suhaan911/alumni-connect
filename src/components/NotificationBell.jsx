@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
+import { hasIncompleteAlumniProfile } from "../services/graduation";
 
 export default function NotificationBell() {
   const { user, users } = useAuth();
@@ -31,12 +32,21 @@ export default function NotificationBell() {
           to: r.status === "accepted" ? `/messages?req=${r.id}` : "/my-requests",
         }));
     } else if (user.role === "alumni") {
+      const me = alumni.find((a) => a.id === user.id);
+      const gradItem = me?.convertedFromStudent && hasIncompleteAlumniProfile(me)
+        ? [{
+            key: `grad-${user.id}`,
+            text: "Welcome, Alumni! Complete your profile",
+            sub: "Add your company, role, and mentoring availability",
+            to: "/profile/edit",
+          }]
+        : [];
       const reqItems = requests
         .filter((r) => r.alumniId === user.id && r.status === "pending")
         .sort((a, b) => b.id - a.id)
         .map((r) => ({
           key: `req-${r.id}-pending`,
-          text: `${students.find((s) => s.id === r.studentId)?.name || "A student"} sent you a request`,
+          text: `${(students.find((s) => s.id === r.studentId) || alumni.find((a) => a.id === r.studentId))?.name || "A student"} sent you a request`,
           sub: r.topic,
           to: "/incoming-requests",
         }));
@@ -49,7 +59,7 @@ export default function NotificationBell() {
           sub: v.eventName,
           to: "/guest-invitations",
         }));
-      list = [...invItems, ...reqItems];
+      list = [...gradItem, ...invItems, ...reqItems];
     } else if (user.role === "faculty") {
       list = invitations
         .filter((v) => v.facultyId === user.id && v.status !== "pending")

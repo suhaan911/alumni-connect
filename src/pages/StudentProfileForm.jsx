@@ -9,22 +9,32 @@ import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
 import { BRANCHES, INDUSTRIES, YEARS } from "../data/constants";
+import { GRADUATION_MONTH_NAME, isDegreeComplete, suggestGradYear } from "../services/graduation";
 
 export default function StudentProfileForm() {
-  const { user } = useAuth();
-  const { students, saveStudentProfile } = useData();
+  const { user, updateAccount } = useAuth();
+  const { students, saveStudentProfile, graduateStudent } = useData();
   const { toast } = useToast();
   const navigate = useNavigate();
   const existing = students.find((s) => s.id === user.id);
 
+  const [gradYearTouched, setGradYearTouched] = useState(Boolean(existing?.gradYear || user?.gradYear));
   const [form, setForm] = useState(
     () => existing || {
-      id: user.id, name: user.name, branch: "", year: "", skills: [], interests: [],
+      id: user.id, name: user.name, branch: "", year: "", gradYear: user.gradYear || "", skills: [], interests: [],
       targetRole: "", targetIndustry: "", bio: "", photo: "", linkedinUrl: "", achievements: [],
     }
   );
   const [errors, setErrors] = useState({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleYearChange = (year) => {
+    setForm((f) => ({
+      ...f,
+      year,
+      gradYear: !gradYearTouched && year ? suggestGradYear(year) : f.gradYear,
+    }));
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -32,12 +42,25 @@ export default function StudentProfileForm() {
     if (!form.name.trim()) err.name = "Name is required";
     if (!form.branch) err.branch = "Select your branch";
     if (!form.year) err.year = "Select your year";
+    const gradYear = Number(form.gradYear);
+    if (!Number.isInteger(gradYear) || gradYear < 1990 || gradYear > 2035) {
+      err.gradYear = "Enter a valid graduation year (1990–2035)";
+    }
     if (form.skills.length === 0) err.skills = "Add at least one skill";
     const linkedin = cleanLinkedInProfile(form.linkedinUrl);
     if (linkedin === null) err.linkedinUrl = "Enter a linkedin.com profile link";
     setErrors(err);
     if (Object.keys(err).length) return toast("Please fix the highlighted fields", "error");
-    saveStudentProfile({ ...form, id: user.id, linkedinUrl: linkedin || "" });
+    const saved = { ...form, id: user.id, gradYear, linkedinUrl: linkedin || "" };
+    if (isDegreeComplete(gradYear)) {
+      graduateStudent(user.id, gradYear, saved);
+      toast("Congratulations on graduating! Your account has been converted to Alumni.");
+      navigate("/profile/edit");
+      return;
+    }
+
+    saveStudentProfile(saved);
+    updateAccount(user.id, { name: form.name.trim(), gradYear });
     toast("Profile saved");
     navigate("/profile");
   };
@@ -64,11 +87,27 @@ export default function StudentProfileForm() {
           </div>
           <div className="field">
             <label>Year</label>
-            <select value={form.year} onChange={(e) => set("year", e.target.value)}>
+            <select value={form.year} onChange={(e) => handleYearChange(e.target.value)}>
               <option value="">Select year</option>
               {YEARS.map((y) => <option key={y}>{y}</option>)}
             </select>
             {errors.year && <small className="field-error">{errors.year}</small>}
+          </div>
+          <div className="field">
+            <label>Expected graduation year</label>
+            <input
+              type="number"
+              min="1990"
+              max="2035"
+              value={form.gradYear || ""}
+              onChange={(e) => { setGradYearTouched(true); set("gradYear", e.target.value); }}
+              placeholder={String(suggestGradYear(form.year))}
+            />
+            {errors.gradYear ? (
+              <small className="field-error">{errors.gradYear}</small>
+            ) : (
+              <small className="muted">Auto-converts to Alumni after {GRADUATION_MONTH_NAME} of this year.</small>
+            )}
           </div>
           <div className="field">
             <label>Target industry</label>

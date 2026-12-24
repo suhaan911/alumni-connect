@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
 import { seedEvents, migrateInvitations } from "../data/events";
 import { USE_MOCK_DATA } from "../data/config";
+import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
+import { buildAlumniFromStudent, isDegreeComplete } from "../services/graduation";
 
 const DataContext = createContext(null);
 const demo = (seed) => (USE_MOCK_DATA ? seed : []);
@@ -27,6 +29,8 @@ const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in loc
 
 export function DataProvider({ children }) {
   const { toast } = useToast();
+  const { user, users, convertUsersToAlumni } = useAuth();
+  const notifiedGradRef = useRef(new Set());
   // Photos and certificates are stored in the browser for now, so guard against a full browser store
   const save = (key, value) => {
     try {
@@ -63,6 +67,80 @@ export function DataProvider({ children }) {
   const saveAlumniProfile = (p) => upsert(setAlumni, p);
   const setAlumniVerified = (id, verified) =>
     setAlumni((prev) => prev.map((a) => (a.id === id ? { ...a, verified } : a)));
+
+  const graduateStudent = useCallback((id, gradYearOverride, studentOverride) => {
+    const student = studentOverride || students.find((s) => s.id === id);
+    const acct = users.find((u) => u.id === id);
+    if (!student && (!acct || acct.role !== "student")) {
+      return { ok: false, error: "Student record not found." };
+    }
+    if (acct && acct.role !== "student") {
+      return { ok: false, error: "This account is already converted." };
+    }
+
+    const built = buildAlumniFromStudent(student, acct, gradYearOverride);
+    setAlumni((prev) => {
+      const existing = prev.find((a) => a.id === id);
+      if (existing) {
+        return prev.map((a) => (a.id === id ? { ...built, ...a, verified: true, convertedFromStudent: true } : a));
+      }
+      return [...prev, built];
+    });
+    setStudents((prev) => prev.filter((s) => s.id !== id));
+    convertUsersToAlumni([{ id, gradYear: built.gradYear }]);
+    notifiedGradRef.current.add(id);
+    return { ok: true, alumnus: built };
+  }, [students, users, convertUsersToAlumni]);
+
+  // Automatically convert students whose expected graduation date has passed
+  useEffect(() => {
+    const studentById = new Map(students.map((s) => [s.id, s]));
+    const alumniIds = new Set(alumni.map((a) => a.id));
+    const userById = new Map(users.map((u) => [u.id, u]));
+
+    const due = new Map();
+    students.forEach((s) => {
+      const acct = userById.get(s.id);
+      if (acct && acct.role !== "student") return;
+      const g = s.gradYear ?? acct?.gradYear;
+      if (isDegreeComplete(g)) due.set(s.id, Number(g));
+    });
+    users.forEach((u) => {
+      if (u.role !== "student" || due.has(u.id)) return;
+      const s = studentById.get(u.id);
+      const g = s?.gradYear ?? u.gradYear;
+      if (isDegreeComplete(g)) due.set(u.id, Number(g));
+    });
+
+    if (due.size === 0) return;
+
+    const newProfiles = [];
+    const userEntries = [];
+    due.forEach((gradYear, id) => {
+      userEntries.push({ id, gradYear });
+      if (!alumniIds.has(id)) {
+        newProfiles.push(buildAlumniFromStudent(studentById.get(id), userById.get(id), gradYear));
+      }
+    });
+
+    if (newProfiles.length > 0) {
+      setAlumni((prev) => {
+        const existingIds = new Set(prev.map((a) => a.id));
+        const fresh = newProfiles.filter((a) => !existingIds.has(a.id));
+        return fresh.length ? [...prev, ...fresh] : prev;
+      });
+    }
+    setStudents((prev) => {
+      const next = prev.filter((s) => !due.has(s.id));
+      return next.length === prev.length ? prev : next;
+    });
+    convertUsersToAlumni(userEntries);
+
+    if (user && due.has(user.id) && !notifiedGradRef.current.has(user.id)) {
+      notifiedGradRef.current.add(user.id);
+      toast("Congratulations on graduating! Your account has been converted to Alumni.");
+    }
+  }, [students, users, alumni, user, convertUsersToAlumni, toast]);
 
   const sendRequest = ({ studentId, alumniId, topic, purpose }) => {
     const dup = requests.find(
@@ -158,7 +236,7 @@ export function DataProvider({ children }) {
     <DataContext.Provider
       value={{
         alumni, students, requests, messages, opportunities, invitations, shortlist, events,
-        saveStudentProfile, saveAlumniProfile, setAlumniVerified,
+        saveStudentProfile, saveAlumniProfile, setAlumniVerified, graduateStudent,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
         addEvent, updateEvent, deleteEvent,

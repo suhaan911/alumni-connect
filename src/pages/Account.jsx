@@ -1,15 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { KeyRound, Save } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { GraduationCap, KeyRound, Save } from "lucide-react";
 import Avatar from "../components/Avatar";
+import ConfirmModal from "../components/ConfirmModal";
 import { useAuth } from "../context/AuthContext";
+import { useData } from "../context/DataContext";
 import { useToast } from "../context/ToastContext";
 import { DEPARTMENTS } from "../data/accounts";
+import { GRADUATION_MONTH_NAME } from "../services/graduation";
 
 export default function Account() {
   const { user, updateAccount, changePassword } = useAuth();
+  const { students, graduateStudent } = useData();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const editable = user.role === "faculty" || user.role === "admin";
+  const isStudent = user.role === "student";
+  const studentProfile = isStudent ? students.find((s) => s.id === user.id) : null;
+  const expectedGradYear = studentProfile?.gradYear || user.gradYear;
 
   const [form, setForm] = useState({
     name: user.name,
@@ -19,6 +27,15 @@ export default function Account() {
   const [errors, setErrors] = useState({});
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwErrors, setPwErrors] = useState({});
+  const [confirmGrad, setConfirmGrad] = useState(false);
+
+  const handleGraduate = () => {
+    const res = graduateStudent(user.id, expectedGradYear || new Date().getFullYear());
+    setConfirmGrad(false);
+    if (!res.ok) return toast(res.error || "Could not convert account", "error");
+    toast("Congratulations on graduating! Your account has been converted to Alumni.");
+    navigate("/profile/edit");
+  };
 
   const saveProfile = (e) => {
     e.preventDefault();
@@ -123,7 +140,34 @@ export default function Account() {
             <button className="btn btn-primary"><KeyRound size={17} /> Update password</button>
           </form>
         </div>
+
+        {isStudent && (
+          <div className="card" style={{ gridColumn: "1 / -1" }}>
+            <h3 style={{ marginBottom: 8 }}><GraduationCap size={18} style={{ verticalAlign: "-3px" }} /> Graduation Status</h3>
+            <p className="muted" style={{ marginBottom: 12 }}>
+              {expectedGradYear
+                ? `Expected graduation year: ${expectedGradYear}. Your account will automatically convert to a verified Alumni account after ${GRADUATION_MONTH_NAME} ${expectedGradYear}.`
+                : "Set your expected graduation year on your Profile page so your account converts automatically when you finish your degree."}
+            </p>
+            <p className="muted small" style={{ marginBottom: 14 }}>
+              Already completed your degree? Convert your account now. Your skills, branch, bio, photo, LinkedIn link, and achievements will be carried over automatically.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={() => setConfirmGrad(true)}>
+              <GraduationCap size={17} /> Mark as Graduated
+            </button>
+          </div>
+        )}
       </div>
+
+      {confirmGrad && (
+        <ConfirmModal
+          title="Convert account to Alumni?"
+          message="Your student account will be upgraded to a verified Alumni account right away. Your skills, branch, bio, photo, LinkedIn link, and achievements will be carried over, and you can add your company and role details next."
+          confirmLabel="Mark as Graduated"
+          onConfirm={handleGraduate}
+          onClose={() => setConfirmGrad(false)}
+        />
+      )}
     </div>
   );
 }

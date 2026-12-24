@@ -12,7 +12,7 @@ import { BRANCHES, INDUSTRIES, AVAILABILITY } from "../data/constants";
 import { GUEST_LABELS } from "../data/faculty";
 
 export default function AlumniProfileForm() {
-  const { user } = useAuth();
+  const { user, updateAccount } = useAuth();
   const { alumni, saveAlumniProfile } = useData();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -45,6 +45,11 @@ export default function AlumniProfileForm() {
       ...form, id: user.id, linkedinUrl: linkedin || "",
       guestAvailability: form.guestAvailability || form.availability,
       gradYear: Number(form.gradYear), experience: Number(form.experience), hoursPerWeek: Number(form.hoursPerWeek),
+    });
+    updateAccount(user.id, {
+      name: form.name.trim(),
+      company: form.company.trim(),
+      gradYear: Number(form.gradYear),
     });
     toast("Profile saved");
     navigate("/profile");

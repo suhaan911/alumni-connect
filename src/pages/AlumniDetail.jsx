@@ -37,7 +37,7 @@ export default function AlumniDetail() {
         <Avatar name={a.name} size={84} />
         <div className="detail-title">
           <h1>{a.name}</h1>
-          <p>{a.role} at {a.company}</p>
+          <p>{a.role ? `${a.role}${a.company ? ` at ${a.company}` : ""}` : "Recent Graduate"}</p>
           <span className={`avail avail-${a.availability}`}>{AVAILABILITY[a.availability]}</span>
           {a.linkedinUrl && (
             <a className="pf-link" style={{ marginLeft: 8 }} href={a.linkedinUrl} target="_blank" rel="noreferrer noopener">
@@ -96,9 +96,9 @@ export default function AlumniDetail() {
           <div className="card">
             <h3>Details</h3>
             <ul className="info-list">
-              <li><span>Industry</span><strong>{a.industry}</strong></li>
+              <li><span>Industry</span><strong>{a.industry || "–"}</strong></li>
               <li><span>Graduation year</span><strong>{a.gradYear}</strong></li>
-              <li><span>Branch</span><strong>{a.branch}</strong></li>
+              <li><span>Branch</span><strong>{a.branch || "–"}</strong></li>
               <li><span>Experience</span><strong>{a.experience} yrs</strong></li>
               <li><span>Time for mentoring</span><strong>{a.hoursPerWeek} hrs/week</strong></li>
             </ul>

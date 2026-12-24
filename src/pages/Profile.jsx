@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { handleFromEmail } from "../data/profile";
 import { AVAILABILITY } from "../data/constants";
+import { hasIncompleteAlumniProfile } from "../services/graduation";
 import "../profile.css";
 
 function Chips({ title, items, tone }) {
@@ -45,11 +46,21 @@ export default function Profile() {
       ];
 
   const headline = isAlumni
-    ? p?.role ? `${p.role} at ${p.company}` : "Alumnus"
+    ? p?.role ? `${p.role}${p.company ? ` at ${p.company}` : ""}` : "Recent Graduate"
     : p?.branch ? `${p.year ? p.year + " · " : ""}${p.branch}` : "Student";
 
   return (
     <div className="pf">
+      {isAlumni && p?.convertedFromStudent && hasIncompleteAlumniProfile(p) && (
+        <div className="banner">
+          <div>
+            <strong>Congratulations on graduating!</strong>
+            <p className="muted small">Your account is now a verified Alumni account. Add your current company, role, and industry to complete your profile.</p>
+          </div>
+          <Link to="/profile/edit" className="btn btn-primary btn-sm">Complete profile</Link>
+        </div>
+      )}
+
       <div className="card pf-card">
         <div className="pf-top">
           <div className="pf-ring"><Avatar name={user.name} size={140} src={p?.photo || ""} /></div>
@@ -121,7 +132,11 @@ export default function Profile() {
                   <ul className="info-list">
                     <li><span>Target role</span><strong>{p.targetRole || "–"}</strong></li>
                     <li><span>Target industry</span><strong>{p.targetIndustry || "–"}</strong></li>
+                    <li><span>Expected graduation</span><strong>{p.gradYear || user.gradYear || "–"}</strong></li>
                   </ul>
+                  <p className="muted small" style={{ marginTop: 12 }}>
+                    Already graduated? <Link to="/account" style={{ color: "var(--primary)", fontWeight: 600 }}>Convert to Alumni in Account settings</Link>.
+                  </p>
                 </>
               )}
             </>

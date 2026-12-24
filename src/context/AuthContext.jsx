@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { initialUsers as demoUsers } from "../data/mockData";
 import { USE_MOCK_DATA } from "../data/config";
+import { todayStr } from "../services/graduation";
 
 // With demo data off, only the admin account is kept so someone can still log in
 const initialUsers = USE_MOCK_DATA ? demoUsers : demoUsers.filter((u) => u.role === "admin");
@@ -49,12 +50,13 @@ export function AuthProvider({ children }) {
     return { ok: true, user: found };
   };
 
-  const register = ({ name, email, password, role }) => {
+  const register = ({ name, email, password, role, gradYear }) => {
     if (users.some((u) => sameEmail(u.email, email)))
       return { ok: false, error: "This email is already registered" };
     const newUser = {
       id: Date.now(), name, email, password, role,
       status: role === "alumni" ? "pending" : "verified",
+      ...(role === "student" && gradYear ? { gradYear: Number(gradYear) } : {}),
     };
     setUsers((prev) => [...prev, newUser]);
     startSession(newUser.id);
@@ -95,11 +97,35 @@ export function AuthProvider({ children }) {
   const setAccountDisabled = (id, disabled) =>
     setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status: disabled ? "disabled" : "verified" } : u)));
 
+  // Convert one or more graduated student accounts to auto-verified alumni
+  const convertUsersToAlumni = useCallback((entries) => {
+    if (!entries?.length) return;
+    const byId = new Map(entries.map((e) => [e.id, e.gradYear]));
+    const graduatedAt = todayStr();
+    setUsers((prev) => {
+      let changed = false;
+      const next = prev.map((u) => {
+        if (!byId.has(u.id) || u.role !== "student") return u;
+        changed = true;
+        return {
+          ...u,
+          role: "alumni",
+          status: "verified",
+          gradYear: Number(byId.get(u.id) || u.gradYear || new Date().getFullYear()),
+          graduatedAt,
+          convertedFromStudent: true,
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
         user, users, login, register, logout, setUserStatus,
         updateAccount, changePassword, addFaculty, resetPassword, setAccountDisabled,
+        convertUsersToAlumni,
       }}
     >
       {children}

@@ -12,6 +12,7 @@ import { Skeleton, StatSkeletons, useFakeLoad } from "../components/Skeleton";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { rankAlumni } from "../services/matching";
+import { hasIncompleteAlumniProfile } from "../services/graduation";
 import { OPP_TYPES, daysLeft, fmtDate } from "../data/constants";
 
 const subtitles = {
@@ -134,7 +135,8 @@ function StudentDashboard() {
 /* ---------------- Alumni ---------------- */
 function AlumniDashboard() {
   const { user } = useAuth();
-  const { requests, students, opportunities } = useData();
+  const { alumni, requests, students, opportunities } = useData();
+  const me = alumni.find((a) => a.id === user.id);
   const mine = requests.filter((r) => r.alumniId === user.id).sort(byNewest);
   const count = (s) => mine.filter((r) => r.status === s).length;
   const posts = opportunities.filter((o) => o.postedBy === user.id).length;
@@ -144,6 +146,16 @@ function AlumniDashboard() {
 
   return (
     <>
+      {me?.convertedFromStudent && hasIncompleteAlumniProfile(me) && (
+        <div className="banner">
+          <div>
+            <strong>Congratulations on graduating!</strong>
+            <p className="muted small">Your account has been converted to a verified Alumni account. Add your current company, role, and industry to help students find you.</p>
+          </div>
+          <Link to="/profile/edit" className="btn btn-primary btn-sm">Complete alumni profile</Link>
+        </div>
+      )}
+
       <div className="stat-grid">
         <StatCard icon={Inbox} label="Pending Requests" value={count("pending")} tone="amber" delay={0.05} />
         <StatCard icon={Users} label="Active Mentees" value={count("accepted")} tone="green" delay={0.12} />
@@ -159,7 +171,7 @@ function AlumniDashboard() {
           ) : (
             <div className="mini-list">
               {pending.slice(0, 3).map((r) => {
-                const s = students.find((x) => x.id === r.studentId);
+                const s = students.find((x) => x.id === r.studentId) || alumni.find((x) => x.id === r.studentId);
                 return (
                   <Link key={r.id} to="/incoming-requests" className="mini-row">
                     <Avatar name={s?.name || "Student"} size={42} />

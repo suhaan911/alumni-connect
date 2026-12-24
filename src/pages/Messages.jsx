@@ -34,7 +34,9 @@ export default function Messages() {
   );
 
   const convos = mine.map((r) => {
-    const other = isStudent ? alumni.find((a) => a.id === r.alumniId) : students.find((s) => s.id === r.studentId);
+    const other = isStudent
+      ? alumni.find((a) => a.id === r.alumniId)
+      : students.find((s) => s.id === r.studentId) || alumni.find((a) => a.id === r.studentId);
     const msgs = messages.filter((m) => m.requestId === r.id).sort((a, b) => a.time.localeCompare(b.time));
     return { req: r, name: other?.name || (isStudent ? "Alumnus" : "Student"), msgs, last: msgs[msgs.length - 1] };
   });
