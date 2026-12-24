@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Save } from "lucide-react";
 import TagInput from "../components/TagInput";
+import AchievementsEditor from "../components/AchievementsEditor";
 import PhotoUpload from "../components/PhotoUpload";
 import { cleanLinkedInProfile } from "../data/profile";
 import { useAuth } from "../context/AuthContext";
@@ -19,7 +20,7 @@ export default function StudentProfileForm() {
   const [form, setForm] = useState(
     () => existing || {
       id: user.id, name: user.name, branch: "", year: "", skills: [], interests: [],
-      targetRole: "", targetIndustry: "", bio: "", photo: "", linkedinUrl: "",
+      targetRole: "", targetIndustry: "", bio: "", photo: "", linkedinUrl: "", achievements: [],
     }
   );
   const [errors, setErrors] = useState({});
@@ -101,6 +102,7 @@ export default function StudentProfileForm() {
           <input value={form.linkedinUrl || ""} onChange={(e) => set("linkedinUrl", e.target.value)} placeholder="https://www.linkedin.com/in/your-name" />
           {errors.linkedinUrl && <small className="field-error">{errors.linkedinUrl}</small>}
         </div>
+        <AchievementsEditor value={form.achievements || []} onChange={(v) => set("achievements", v)} linkedinUrl={form.linkedinUrl} />
         <button className="btn btn-primary"><Save size={17} /> Save Profile</button>
       </form>
     </div>

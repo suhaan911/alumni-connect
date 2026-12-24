@@ -25,7 +25,7 @@ export default function Profile() {
   const { alumni, students, requests } = useData();
   const isAlumni = user.role === "alumni";
   const p = (isAlumni ? alumni : students).find((x) => x.id === user.id);
-  const [tab, setTab] = useState(isAlumni ? "achievements" : "about");
+  const [tab, setTab] = useState("achievements");
 
   const mine = requests.filter((r) => (isAlumni ? r.alumniId : r.studentId) === user.id);
   const ratings = mine.filter((r) => r.feedback).map((r) => r.feedback.rating);
@@ -39,9 +39,9 @@ export default function Profile() {
         [avg, "Rating"],
       ]
     : [
+        [items.length, "Posts"],
         [mine.length, "Requests"],
         [mine.filter((r) => r.status === "accepted").length, "Accepted"],
-        [p?.skills?.length || 0, "Skills"],
       ];
 
   const headline = isAlumni
@@ -77,10 +77,10 @@ export default function Profile() {
         <Link to="/profile/edit" className="btn btn-primary pf-edit"><Pencil size={16} /> Edit Profile</Link>
       </div>
 
-      {isAlumni && (
+      {(
         <div className="pf-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "achievements"} className={tab === "achievements" ? "active" : ""} onClick={() => setTab("achievements")}>
-            <Grid3x3 size={16} /> Achievements
+            <Grid3x3 size={16} /> {isAlumni ? "Achievements" : "Posts"}
           </button>
           <button role="tab" aria-selected={tab === "about"} className={tab === "about" ? "active" : ""} onClick={() => setTab("about")}>
             <User size={16} /> About
@@ -88,13 +88,13 @@ export default function Profile() {
         </div>
       )}
 
-      {isAlumni && tab === "achievements" ? (
+      {tab === "achievements" ? (
         <AchievementsGrid
           items={items}
           empty={
             <div className="card empty-state">
               <h3>No achievements yet</h3>
-              <p>Add certificates, awards and LinkedIn posts so students can see your journey.</p>
+              <p>{isAlumni ? "Add certificates, awards and LinkedIn posts so students can see your journey." : "Add your certificates, projects and LinkedIn posts to show what you have done."}</p>
               <Link to="/profile/edit" className="btn btn-primary btn-sm">Add achievements</Link>
             </div>
           }
