@@ -164,10 +164,10 @@ export function DataProvider({ children }) {
   const submitFeedback = (id, rating, comment) =>
     setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, feedback: { rating, comment } } : r)));
 
-  const sendMessage = (requestId, senderId, text, image = "") =>
+  const sendMessage = (requestId, senderId, text, image = "", file = null) =>
     setMessages((prev) => [
       ...prev,
-      { id: Date.now() + Math.random(), requestId, senderId, text, image, time: new Date().toISOString() },
+      { id: Date.now() + Math.random(), requestId, senderId, text, image, file, time: new Date().toISOString() },
     ]);
 
   const addOpportunity = (o) =>

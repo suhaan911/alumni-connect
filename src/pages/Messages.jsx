@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, ImagePlus, MessageSquare, Send, X } from "lucide-react";
+import { ArrowLeft, FileText, ImagePlus, MessageSquare, Paperclip, Send, X } from "lucide-react";
 import Avatar from "../components/Avatar";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
@@ -23,6 +23,16 @@ const REPLIES_FROM_STUDENT = [
   "Could you suggest some resources to get started?",
 ];
 
+const MAX_FILE = 2 * 1024 * 1024; // 2 MB: files are kept in browser storage until the database exists
+const FILE_TYPES = /\.(pdf|docx?|pptx?|xlsx?|csv|txt|zip)$/i;
+const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+const readFile = (f) => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.onerror = no;
+  r.readAsDataURL(f);
+});
+
 const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 export default function Messages() {
@@ -32,7 +42,9 @@ export default function Messages() {
   const { toast } = useToast();
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState("");
+  const [attach, setAttach] = useState(null);
   const [zoom, setZoom] = useState("");
+  const docRef = useRef(null);
   const fileRef = useRef(null);
   const endRef = useRef(null);
 
@@ -70,14 +82,28 @@ export default function Messages() {
     }
   };
 
+  const pickFile = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!FILE_TYPES.test(f.name)) return toast("Allowed files: PDF, Word, PowerPoint, Excel, CSV, TXT, ZIP");
+    if (f.size > MAX_FILE) return toast("That file is too large. The limit is 2 MB");
+    try {
+      setAttach({ name: f.name, size: f.size, data: await readFile(f) });
+    } catch {
+      toast("Could not read that file");
+    }
+  };
+
   const handleSend = (e) => {
     e.preventDefault();
     const t = text.trim();
-    if ((!t && !photo) || !active || active.req.status !== "accepted") return;
+    if ((!t && !photo && !attach) || !active || active.req.status !== "accepted") return;
     const reqId = active.req.id;
-    sendMessage(reqId, user.id, t, photo);
+    sendMessage(reqId, user.id, t, photo, attach);
     setText("");
     setPhoto("");
+    setAttach(null);
 
     if (!SIMULATE_REPLIES) return;
     // Demo only: the other person "replies" after 2 seconds.
@@ -89,7 +115,7 @@ export default function Messages() {
   return (
     <div>
       <h1 className="page-title">Messages</h1>
-      <p className="page-sub">Chat is available only for accepted mentorship requests. You can send text and photos.</p>
+      <p className="page-sub">Chat is available only for accepted mentorship requests. You can send text, photos and files (PDF, Word, PowerPoint, Excel, up to 2 MB).</p>
 
       <div className={"card chat-layout" + (active ? " open" : "")}>
         <aside className="chat-list">
@@ -102,7 +128,7 @@ export default function Messages() {
               <Avatar name={c.name} size={42} />
               <div className="chat-item-text">
                 <strong>{c.name}</strong>
-                <span className="muted small">{c.last ? (c.last.image && !c.last.text ? "Photo" : c.last.text) : c.req.topic}</span>
+                <span className="muted small">{c.last ? (c.last.text || (c.last.image ? "Photo" : c.last.file ? "File: " + c.last.file.name : "")) : c.req.topic}</span>
               </div>
             </button>
           ))}
@@ -135,6 +161,12 @@ export default function Messages() {
                         <img src={m.image} alt="Shared in chat" />
                       </button>
                     )}
+                    {m.file && (
+                      <a className="bubble-file" href={m.file.data} download={m.file.name}>
+                        <FileText size={22} />
+                        <span><strong>{m.file.name}</strong><small>{fmtSize(m.file.size)} - tap to download</small></span>
+                      </a>
+                    )}
                     {m.text && <p>{m.text}</p>}
                     <span>{fmtTime(m.time)}</span>
                   </div>
@@ -144,17 +176,28 @@ export default function Messages() {
 
               {active.req.status === "accepted" ? (
                 <form className="chat-input" onSubmit={handleSend}>
-                  {photo && (
+                  {attach && (
+                    <div className="chat-preview chat-preview-file">
+                      <FileText size={22} />
+                      <span><strong>{attach.name}</strong><small>{fmtSize(attach.size)}</small></span>
+                      <button type="button" className="icon-btn" onClick={() => setAttach(null)} aria-label="Remove file"><X size={16} /></button>
+                    </div>
+                  )}
+                  {photo && !attach && (
                     <div className="chat-preview">
                       <img src={photo} alt="Photo to send" />
                       <button type="button" className="icon-btn" onClick={() => setPhoto("")} aria-label="Remove photo"><X size={16} /></button>
                     </div>
                   )}
                   <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
+                  <input ref={docRef} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.zip" hidden onChange={pickFile} />
+                  <button type="button" className="btn btn-outline" aria-label="Attach file" onClick={() => docRef.current?.click()}>
+                    <Paperclip size={18} />
+                  </button>
                   <button type="button" className="btn btn-outline" aria-label="Attach photo" onClick={() => fileRef.current?.click()}>
                     <ImagePlus size={18} />
                   </button>
-                  <input value={text} onChange={(e) => setText(e.target.value)} placeholder={photo ? "Add a caption..." : "Type a message..."} />
+                  <input value={text} onChange={(e) => setText(e.target.value)} placeholder={photo || attach ? "Add a caption..." : "Type a message..."} />
                   <button className="btn btn-primary" aria-label="Send"><Send size={18} /></button>
                 </form>
               ) : (
