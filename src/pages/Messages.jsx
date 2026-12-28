@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, MessageSquare, Send } from "lucide-react";
+import { ArrowLeft, ImagePlus, MessageSquare, Send, X } from "lucide-react";
 import Avatar from "../components/Avatar";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
+import { useToast } from "../context/ToastContext";
+import { resizeImage } from "../data/profile";
+
+// false = real chat only. true = the other person "replies" automatically (demo only).
+const SIMULATE_REPLIES = false;
 
 const REPLIES_FROM_ALUMNI = [
   "Thanks for reaching out! That's a great question.",
@@ -24,7 +29,11 @@ export default function Messages() {
   const { user } = useAuth();
   const { requests, alumni, students, messages, sendMessage } = useData();
   const [params, setParams] = useSearchParams();
+  const { toast } = useToast();
   const [text, setText] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [zoom, setZoom] = useState("");
+  const fileRef = useRef(null);
   const endRef = useRef(null);
 
   const isStudent = user.role === "student";
@@ -48,14 +57,29 @@ export default function Messages() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [active?.msgs.length, activeId]);
 
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast("Please choose an image file (JPG, PNG, WebP)");
+    if (file.size > 15 * 1024 * 1024) return toast("That image is too large. Please choose one under 15 MB");
+    try {
+      setPhoto(await resizeImage(file, { max: 900, quality: 0.75 }));
+    } catch {
+      toast("Could not read that image");
+    }
+  };
+
   const handleSend = (e) => {
     e.preventDefault();
     const t = text.trim();
-    if (!t || !active || active.req.status !== "accepted") return;
+    if ((!t && !photo) || !active || active.req.status !== "accepted") return;
     const reqId = active.req.id;
-    sendMessage(reqId, user.id, t);
+    sendMessage(reqId, user.id, t, photo);
     setText("");
+    setPhoto("");
 
+    if (!SIMULATE_REPLIES) return;
     // Demo only: the other person "replies" after 2 seconds.
     const pool = isStudent ? REPLIES_FROM_ALUMNI : REPLIES_FROM_STUDENT;
     const otherId = isStudent ? active.req.alumniId : active.req.studentId;
@@ -65,7 +89,7 @@ export default function Messages() {
   return (
     <div>
       <h1 className="page-title">Messages</h1>
-      <p className="page-sub">Chat is available only for accepted mentorship requests. Replies in this demo are simulated.</p>
+      <p className="page-sub">Chat is available only for accepted mentorship requests. You can send text and photos.</p>
 
       <div className={"card chat-layout" + (active ? " open" : "")}>
         <aside className="chat-list">
@@ -78,7 +102,7 @@ export default function Messages() {
               <Avatar name={c.name} size={42} />
               <div className="chat-item-text">
                 <strong>{c.name}</strong>
-                <span className="muted small">{c.last ? c.last.text : c.req.topic}</span>
+                <span className="muted small">{c.last ? (c.last.image && !c.last.text ? "Photo" : c.last.text) : c.req.topic}</span>
               </div>
             </button>
           ))}
@@ -106,7 +130,12 @@ export default function Messages() {
                 {active.msgs.length === 0 && <p className="muted" style={{ textAlign: "center" }}>Say hello 👋</p>}
                 {active.msgs.map((m) => (
                   <div key={m.id} className={"bubble " + (m.senderId === user.id ? "me" : "them")}>
-                    <p>{m.text}</p>
+                    {m.image && (
+                      <button type="button" className="bubble-img" onClick={() => setZoom(m.image)} aria-label="Open photo">
+                        <img src={m.image} alt="Shared in chat" />
+                      </button>
+                    )}
+                    {m.text && <p>{m.text}</p>}
                     <span>{fmtTime(m.time)}</span>
                   </div>
                 ))}
@@ -115,7 +144,17 @@ export default function Messages() {
 
               {active.req.status === "accepted" ? (
                 <form className="chat-input" onSubmit={handleSend}>
-                  <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message..." />
+                  {photo && (
+                    <div className="chat-preview">
+                      <img src={photo} alt="Photo to send" />
+                      <button type="button" className="icon-btn" onClick={() => setPhoto("")} aria-label="Remove photo"><X size={16} /></button>
+                    </div>
+                  )}
+                  <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
+                  <button type="button" className="btn btn-outline" aria-label="Attach photo" onClick={() => fileRef.current?.click()}>
+                    <ImagePlus size={18} />
+                  </button>
+                  <input value={text} onChange={(e) => setText(e.target.value)} placeholder={photo ? "Add a caption..." : "Type a message..."} />
                   <button className="btn btn-primary" aria-label="Send"><Send size={18} /></button>
                 </form>
               ) : (
@@ -125,6 +164,12 @@ export default function Messages() {
           )}
         </section>
       </div>
+      {zoom && (
+        <div className="chat-zoom" onClick={() => setZoom("")} role="dialog" aria-label="Photo">
+          <img src={zoom} alt="Shared in chat" />
+          <button type="button" className="icon-btn" aria-label="Close"><X size={22} /></button>
+        </div>
+      )}
     </div>
   );
 }

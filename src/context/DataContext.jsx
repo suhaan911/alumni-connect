@@ -56,7 +56,10 @@ export function DataProvider({ children }) {
   useEffect(() => save("ac2_alumni", alumni), [alumni]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => save("ac2_students", students), [students]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => localStorage.setItem("ac2_requests", JSON.stringify(requests)), [requests]);
-  useEffect(() => localStorage.setItem("ac2_messages", JSON.stringify(messages)), [messages]);
+  useEffect(() => {
+    try { localStorage.setItem("ac2_messages", JSON.stringify(messages)); }
+    catch { /* browser storage full: the chat still works until the page is reloaded */ }
+  }, [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
   useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
   useEffect(() => localStorage.setItem("ac2_events", JSON.stringify(events)), [events]);
@@ -161,10 +164,10 @@ export function DataProvider({ children }) {
   const submitFeedback = (id, rating, comment) =>
     setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, feedback: { rating, comment } } : r)));
 
-  const sendMessage = (requestId, senderId, text) =>
+  const sendMessage = (requestId, senderId, text, image = "") =>
     setMessages((prev) => [
       ...prev,
-      { id: Date.now() + Math.random(), requestId, senderId, text, time: new Date().toISOString() },
+      { id: Date.now() + Math.random(), requestId, senderId, text, image, time: new Date().toISOString() },
     ]);
 
   const addOpportunity = (o) =>
