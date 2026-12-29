@@ -6,7 +6,7 @@ import StatCard from "../components/StatCard";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { fmtDate } from "../data/constants";
-import { alumniStats, fmtHours, isConducted } from "../data/workshops";
+import { alumniStats, fmtHours, isConducted, sessionHours } from "../data/workshops";
 
 function CardHead({ title, to, linkText = "View all" }) {
   return (
@@ -18,8 +18,8 @@ function CardHead({ title, to, linkText = "View all" }) {
 }
 
 export default function HodDashboard() {
-  const { user, users } = useAuth();
-  const { alumni, requests, workshops } = useData();
+  const { user } = useAuth();
+  const { alumni, students, requests, workshops } = useData();
 
   const verified = alumni.filter((a) => a.verified);
   const rows = verified.map((a) => ({ a, s: alumniStats(a, requests, workshops) }));
@@ -27,18 +27,18 @@ export default function HodDashboard() {
   const studentsHelped = new Set(
     requests.filter((r) => r.status === "accepted" || r.status === "completed").map((r) => r.studentId)
   ).size;
-  const pendingAlumni = users.filter((u) => u.role === "alumni" && u.status === "verified" && u.hodStatus === "pending");
+  const recent = requests.filter((r) => r.status === "completed").slice(-5).reverse();
   const pendingWs = workshops.filter((w) => w.status === "pending");
   const top = [...rows].sort((x, y) => y.s.totalHours - x.s.totalHours).slice(0, 6).filter((r) => r.s.totalHours > 0);
 
   return (
     <div>
       <h1 className="page-title">HOD Dashboard</h1>
-      <p className="page-sub">{user.department || "Department"}: approve alumni and workshops, and monitor alumni contribution.</p>
+      <p className="page-sub">{user.department || "Department"}: approve workshops and monitor alumni contribution.</p>
 
       <div className="stat-grid">
         <StatCard icon={Users} label="Verified Alumni" value={verified.length} delay={0.05} />
-        <StatCard icon={ShieldCheck} label="Alumni Awaiting Approval" value={pendingAlumni.length} tone="amber" delay={0.12} />
+        <StatCard icon={ShieldCheck} label="Sessions Completed" value={requests.filter((r) => r.status === "completed").length} tone="amber" delay={0.12} />
         <StatCard icon={Clock} label="Total Hours Given" value={Math.round(totalHours * 10) / 10} tone="green" delay={0.19} />
         <StatCard icon={UserCheck} label="Students Mentored" value={studentsHelped} tone="sky" delay={0.26} />
         <StatCard icon={Presentation} label="Workshops Conducted" value={workshops.filter(isConducted).length} delay={0.33} />
@@ -47,21 +47,24 @@ export default function HodDashboard() {
 
       <div className="dash-grid">
         <div className="card">
-          <CardHead title="Needs your approval: alumni" to="/hod/alumni" linkText="Open approvals" />
-          {pendingAlumni.length === 0 ? (
-            <p className="muted">No alumni are waiting for approval.</p>
+          <CardHead title="Recent mentoring sessions" to="/hod/monitoring" linkText="Full monitoring" />
+          {recent.length === 0 ? (
+            <p className="muted">No mentoring session has been completed yet.</p>
           ) : (
             <div className="mini-list">
-              {pendingAlumni.slice(0, 5).map((u) => (
-                <Link key={u.id} to="/hod/alumni" className="mini-row">
-                  <Avatar name={u.name} size={42} />
-                  <div className="mini-text">
-                    <strong>{u.name}</strong>
-                    <span className="muted small">{u.company || alumni.find((a) => a.id === u.id)?.company || "Alumni account"}</span>
+              {recent.map((r) => {
+                const al = alumni.find((a) => a.id === r.alumniId);
+                const st = students.find((s) => s.id === r.studentId);
+                return (
+                  <div key={r.id} className="mini-row">
+                    <Avatar name={al?.name || "Alumnus"} size={42} />
+                    <div className="mini-text">
+                      <strong>{al?.name || "Alumnus"} mentored {st?.name || "a student"}</strong>
+                      <span className="muted small">{r.topic} · {fmtHours(sessionHours(r))} h</span>
+                    </div>
                   </div>
-                  <span className="badge badge-pending">Pending</span>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

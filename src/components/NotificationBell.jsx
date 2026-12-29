@@ -71,13 +71,10 @@ export default function NotificationBell() {
           to: "/invitations",
         }));
     } else if (user.role === "hod") {
-      const pendingAlumni = users
-        .filter((u) => u.role === "alumni" && u.status === "verified" && u.hodStatus === "pending")
-        .map((u) => ({ key: `ver-${u.id}`, text: `${u.name} is waiting for your approval`, sub: u.company || "Alumni account", to: "/hod/alumni" }));
       const pendingWs = workshops
         .filter((w) => w.status === "pending")
         .map((w) => ({ key: `ws-${w.id}`, text: `${w.alumniName} proposed a workshop`, sub: w.title, to: "/hod/workshops" }));
-      list = [...pendingWs, ...pendingAlumni];
+      list = pendingWs;
     } else {
       list = users
         .filter((u) => u.role === "alumni" && u.status === "pending")

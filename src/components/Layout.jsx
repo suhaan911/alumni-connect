@@ -38,7 +38,6 @@ const menus = {
   ],
   hod: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/hod/alumni", label: "Alumni Approval", icon: ShieldCheck },
     { to: "/hod/monitoring", label: "Monitoring", icon: Activity },
     { to: "/hod/workshops", label: "Workshops", icon: Presentation },
     { to: "/account", label: "Account", icon: User },
