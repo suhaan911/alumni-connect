@@ -16,12 +16,13 @@ export default function Register() {
     gradYear: String(suggestGradYear("4th Year")),
   });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.password.length < 4) return setError("Password must be at least 4 characters");
+    if (form.password.length < 6) return setError("Password must be at least 6 characters");
     let gradYear;
     if (role === "student") {
       gradYear = Number(form.gradYear);
@@ -29,7 +30,9 @@ export default function Register() {
         return setError("Enter a valid expected graduation year (1990–2035)");
       }
     }
-    const res = register({ ...form, email: form.email.trim(), role, gradYear });
+    setBusy(true);
+    const res = await register({ ...form, email: form.email.trim(), role, gradYear });
+    setBusy(false);
     if (!res.ok) return setError(res.error);
     if (role === "alumni") return navigate("/pending");
     navigate(isDegreeComplete(gradYear) ? "/profile/edit" : "/dashboard");
@@ -62,7 +65,7 @@ export default function Register() {
               </small>
             </div>
           )}
-          <button className="btn btn-primary btn-block">Register</button>
+          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Creating account..." : "Register"}</button>
         </form>
         <p className="auth-foot">Already have an account? <Link to="/login">Login</Link></p>
       </div>
