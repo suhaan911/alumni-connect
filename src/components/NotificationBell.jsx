@@ -7,7 +7,7 @@ import { hasIncompleteAlumniProfile } from "../services/graduation";
 
 export default function NotificationBell() {
   const { user, users } = useAuth();
-  const { requests, alumni, students, invitations } = useData();
+  const { requests, alumni, students, invitations, workshops } = useData();
   const navigate = useNavigate();
   const ref = useRef(null);
   const storeKey = `ac_seen_${user.id}`;
@@ -70,13 +70,21 @@ export default function NotificationBell() {
           sub: v.eventName,
           to: "/invitations",
         }));
+    } else if (user.role === "hod") {
+      const pendingAlumni = users
+        .filter((u) => u.role === "alumni" && u.status === "pending")
+        .map((u) => ({ key: `ver-${u.id}`, text: `${u.name} is waiting for your approval`, sub: u.company || "Alumni account", to: "/verification" }));
+      const pendingWs = workshops
+        .filter((w) => w.status === "pending")
+        .map((w) => ({ key: `ws-${w.id}`, text: `${w.alumniName} proposed a workshop`, sub: w.title, to: "/hod/workshops" }));
+      list = [...pendingWs, ...pendingAlumni];
     } else {
       list = users
         .filter((u) => u.role === "alumni" && u.status === "pending")
         .map((u) => ({ key: `ver-${u.id}`, text: `${u.name} is waiting for verification`, sub: u.company || "Alumni account", to: "/verification" }));
     }
     return list.slice(0, 6);
-  }, [user, users, requests, alumni, students, invitations]);
+  }, [user, users, requests, alumni, students, invitations, workshops]);
 
   const unseen = items.filter((i) => !seen.includes(i.key)).length;
 

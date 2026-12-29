@@ -5,13 +5,14 @@ import EmptyState from "../components/EmptyState";
 import { CardSkeletons, useFakeLoad } from "../components/Skeleton";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
-import { OPP_TYPES, daysLeft, matchingSkills } from "../data/constants";
+import { OPP_TYPES, daysLeft, fmtDate, matchingSkills } from "../data/constants";
+import { isUpcoming } from "../data/workshops";
 
 const TABS = ["all", "internship", "job", "referral", "event"];
 
 export default function Opportunities() {
   const { user } = useAuth();
-  const { opportunities, students } = useData();
+  const { opportunities, students, workshops } = useData();
   const loading = useFakeLoad(500);
   const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
@@ -38,6 +39,23 @@ export default function Opportunities() {
     <div>
       <h1 className="page-title">Opportunities</h1>
       <p className="page-sub">Internships, jobs, referrals and events shared by alumni.</p>
+
+      {workshops.filter(isUpcoming).length > 0 && (
+        <div className="card ws-strip">
+          <h3>Upcoming workshops</h3>
+          <div className="mini-list">
+            {workshops.filter(isUpcoming).sort((a, b) => a.date.localeCompare(b.date)).map((w) => (
+              <div key={w.id} className="mini-row">
+                <div className="mini-text">
+                  <strong>{w.title}</strong>
+                  <span className="muted small">{w.alumniName} · {fmtDate(w.date)} · {w.hours} h · {w.mode}</span>
+                </div>
+                <span className="badge badge-accepted">Approved by HOD</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="tabs">
         {TABS.map((t) => (

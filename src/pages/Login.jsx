@@ -43,6 +43,7 @@ export default function Login() {
           <strong>Demo logins</strong> (password 1234)<br />
           student@demo.com · alumni@demo.com<br />
           faculty@demo.com · admin@demo.com<br />
+          hod@demo.com<br />
           pending@demo.com
         </div>
         )}

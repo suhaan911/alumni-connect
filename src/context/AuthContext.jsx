@@ -4,7 +4,7 @@ import { USE_MOCK_DATA } from "../data/config";
 import { todayStr } from "../services/graduation";
 
 // With demo data off, only the admin account is kept so someone can still log in
-const initialUsers = USE_MOCK_DATA ? demoUsers : demoUsers.filter((u) => u.role === "admin");
+const initialUsers = USE_MOCK_DATA ? demoUsers : demoUsers.filter((u) => u.role === "admin" || u.role === "hod");
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);

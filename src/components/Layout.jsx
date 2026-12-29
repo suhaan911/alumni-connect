@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Search, Sparkles, Send, MessageSquare, Briefcase,
   User, ShieldCheck, FileWarning, LogOut, Inbox, PlusSquare, GraduationCap,
-  Award, Mail, Bookmark, UserCog, CalendarDays,
+  Award, Mail, Bookmark, UserCog, CalendarDays, Presentation, Activity,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
@@ -25,6 +25,7 @@ const menus = {
     { to: "/guest-invitations", label: "Invitations", icon: Mail },
     { to: "/messages", label: "Messages", icon: MessageSquare },
     { to: "/my-postings", label: "My Postings", icon: PlusSquare },
+    { to: "/my-workshops", label: "Workshops", icon: Presentation },
     { to: "/profile", label: "Profile", icon: User },
   ],
   faculty: [
@@ -34,6 +35,13 @@ const menus = {
     { to: "/events", label: "Events", icon: CalendarDays },
     { to: "/invitations", label: "Invitations", icon: Mail },
     { to: "/account", label: "Profile", icon: User },
+  ],
+  hod: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/verification", label: "Alumni Approval", icon: ShieldCheck },
+    { to: "/hod/monitoring", label: "Monitoring", icon: Activity },
+    { to: "/hod/workshops", label: "Workshops", icon: Presentation },
+    { to: "/account", label: "Account", icon: User },
   ],
   admin: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -70,13 +78,13 @@ export default function Layout() {
 
       <div className="main">
         <header className="topbar">
-          <strong>Welcome, {user.name.split(" ")[0]} 👋</strong>
+          <strong>Welcome, {user.name.replace(/^(Dr|Prof)\.?\s+/i, "").split(" ")[0]} 👋</strong>
           <div className="topbar-right">
             <NotificationBell />
             <ThemeToggle />
             <Link to="/account" className="user-chip" title="My account">
               <div className="avatar" style={photo ? { backgroundImage: `url(${photo})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : undefined}>{user.name[0]}</div>
-              <div><span>{user.name}</span><small>{user.role}</small></div>
+              <div><span>{user.name}</span><small>{user.role === "hod" ? "HOD" : user.role}</small></div>
             </Link>
           </div>
         </header>

@@ -17,6 +17,8 @@ export default function IncomingRequests() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [tab, setTab] = useState("all");
+  const [finishing, setFinishing] = useState(null); // request being completed
+  const [hours, setHours] = useState("1");
 
   const mine = requests
     .filter((r) => r.alumniId === user.id)
@@ -24,7 +26,7 @@ export default function IncomingRequests() {
   const shown = tab === "all" ? mine : mine.filter((r) => r.status === tab);
   const count = (t) => (t === "all" ? mine.length : mine.filter((r) => r.status === t).length);
 
-  const act = (id, status, msg, type) => { updateRequestStatus(id, status); toast(msg, type); };
+  const act = (id, status, msg, type, extra) => { updateRequestStatus(id, status, extra); toast(msg, type); };
 
   return (
     <div>
@@ -63,7 +65,7 @@ export default function IncomingRequests() {
                   {person?.skills?.length > 0 && <div className="chips">{person.skills.map((k) => <span className="chip" key={k}>{k}</span>)}</div>}
                   <p><strong>{r.topic}</strong></p>
                   <p className="muted">{r.purpose}</p>
-                  <p className="muted small" style={{ marginTop: 6 }}>Received {fmtDate(r.createdAt)}</p>
+                  <p className="muted small" style={{ marginTop: 6 }}>Received {fmtDate(r.createdAt)}{r.status === "completed" ? ` · ${typeof r.hours === "number" ? r.hours : 1} h mentoring` : ""}</p>
                   {r.feedback && (
                     <div className="feedback-box">
                       <span className="stars-static">{"★".repeat(r.feedback.rating)}{"☆".repeat(5 - r.feedback.rating)}</span>
@@ -87,9 +89,23 @@ export default function IncomingRequests() {
                         <button className="btn btn-primary btn-sm" onClick={() => navigate(`/messages?req=${r.id}`)}>
                           <MessageSquare size={15} /> Open chat
                         </button>
-                        <button className="btn btn-outline btn-sm" onClick={() => act(r.id, "completed", "Marked as completed")}>
-                          <CheckCheck size={15} /> Mark completed
-                        </button>
+                        {finishing === r.id ? (
+                          <span className="hours-box">
+                            <label>Hours spent</label>
+                            <input type="number" min="0.5" max="50" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} />
+                            <button className="btn btn-success btn-sm" onClick={() => {
+                              const h = Number(hours);
+                              if (!h || h <= 0 || h > 50) return toast("Enter the hours spent (0.5 to 50)", "error");
+                              act(r.id, "completed", "Marked as completed", undefined, { hours: h });
+                              setFinishing(null);
+                            }}>Save</button>
+                            <button className="btn btn-outline btn-sm" onClick={() => setFinishing(null)}>Cancel</button>
+                          </span>
+                        ) : (
+                          <button className="btn btn-outline btn-sm" onClick={() => { setHours("1"); setFinishing(r.id); }}>
+                            <CheckCheck size={15} /> Mark completed
+                          </button>
+                        )}
                       </>
                     )}
                   </div>

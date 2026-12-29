@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
 import { seedEvents, migrateInvitations } from "../data/events";
+import { seedWorkshops } from "../data/workshops";
 import { USE_MOCK_DATA } from "../data/config";
 import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
@@ -44,6 +45,7 @@ export function DataProvider({ children }) {
   const [requests, setRequests] = useState(() => load("ac2_requests", demo(seedRequests)));
   const [messages, setMessages] = useState(() => load("ac2_messages", demo(seedMessages)));
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", demo(seedOpportunities)));
+  const [workshops, setWorkshops] = useState(() => load("ac2_workshops", demo(seedWorkshops)));
   const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
 
   // Events and invitations are loaded together so older invitations get linked to an event
@@ -63,6 +65,7 @@ export function DataProvider({ children }) {
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
   useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
   useEffect(() => localStorage.setItem("ac2_events", JSON.stringify(events)), [events]);
+  useEffect(() => localStorage.setItem("ac2_workshops", JSON.stringify(workshops)), [workshops]);
   useEffect(() => localStorage.setItem("ac2_shortlist", JSON.stringify(shortlist)), [shortlist]);
 
   // ---- These functions are what the Flask API will replace later ----
@@ -158,8 +161,21 @@ export function DataProvider({ children }) {
     return { ok: true };
   };
 
-  const updateRequestStatus = (id, status) =>
-    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  // extra can carry details such as the hours spent when a request is completed
+  const updateRequestStatus = (id, status, extra = {}) =>
+    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status, ...extra } : r)));
+
+  // ---- Workshops: alumni propose, the HOD approves or rejects ----
+  const addWorkshop = (w) =>
+    setWorkshops((prev) => [
+      { ...w, id: Date.now(), status: "pending", note: "", decidedBy: "", decidedAt: "", createdAt: today() },
+      ...prev,
+    ]);
+  const updateWorkshop = (w) =>
+    setWorkshops((prev) => prev.map((x) => (x.id === w.id ? { ...w, status: "pending", note: "", decidedBy: "", decidedAt: "" } : x)));
+  const deleteWorkshop = (id) => setWorkshops((prev) => prev.filter((x) => x.id !== id));
+  const decideWorkshop = (id, status, note, by) =>
+    setWorkshops((prev) => prev.map((x) => (x.id === id ? { ...x, status, note, decidedBy: by, decidedAt: today() } : x)));
 
   const submitFeedback = (id, rating, comment) =>
     setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, feedback: { rating, comment } } : r)));
@@ -238,10 +254,11 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities, invitations, shortlist, events,
+        alumni, students, requests, messages, opportunities, invitations, shortlist, events, workshops,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified, graduateStudent,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
+        addWorkshop, updateWorkshop, deleteWorkshop, decideWorkshop,
         addEvent, updateEvent, deleteEvent,
         sendInvitations, respondInvitation, withdrawInvitation,
         toggleShortlist, setShortlistNote,

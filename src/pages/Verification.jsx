@@ -11,8 +11,8 @@ const TAB_LABELS = { pending: "Pending", verified: "Approved", rejected: "Reject
 const BADGE = { pending: "badge-pending", verified: "badge-accepted", rejected: "badge-declined" };
 
 export default function Verification() {
-  const { users, setUserStatus } = useAuth();
-  const { students, setAlumniVerified, graduateStudent } = useData();
+  const { user: me, users, setUserStatus, updateAccount } = useAuth();
+  const { alumni, students, setAlumniVerified, graduateStudent } = useData();
   const { toast } = useToast();
   const [tab, setTab] = useState("pending");
   const [action, setAction] = useState(null); // { user, type: "approve" | "reject" | "graduate" }
@@ -27,10 +27,12 @@ export default function Verification() {
     const { user: u, type } = action;
     if (type === "approve") {
       setUserStatus(u.id, "verified");
+      updateAccount(u.id, { decidedBy: me.name, decidedAt: new Date().toLocaleDateString("en-CA") });
       setAlumniVerified(u.id, true);
       toast(`${u.name} approved`);
     } else if (type === "reject") {
       setUserStatus(u.id, "rejected");
+      updateAccount(u.id, { decidedBy: me.name, decidedAt: new Date().toLocaleDateString("en-CA") });
       setAlumniVerified(u.id, false);
       toast(`${u.name} rejected`, "error");
     } else if (type === "graduate") {
@@ -100,7 +102,9 @@ export default function Verification() {
               <tr><th>Alumnus</th><th>Company</th><th>Grad year</th><th>Status</th><th>Action</th></tr>
             </thead>
             <tbody>
-              {list.map((u) => (
+              {list.map((u) => {
+                const prof = alumni.find((a) => a.id === u.id);
+                return (
                 <tr key={u.id}>
                   <td>
                     <div className="cell-person">
@@ -108,9 +112,9 @@ export default function Verification() {
                       <div><strong>{u.name}</strong><p className="muted small">{u.email}</p></div>
                     </div>
                   </td>
-                  <td>{u.company || "—"}</td>
-                  <td>{u.gradYear || "—"}</td>
-                  <td><span className={`badge ${BADGE[u.status]}`}>{TAB_LABELS[u.status]}</span></td>
+                  <td>{u.company || prof?.company || "—"}</td>
+                  <td>{u.gradYear || prof?.gradYear || "—"}</td>
+                  <td><span className={`badge ${BADGE[u.status]}`}>{TAB_LABELS[u.status]}</span>{u.decidedBy && <p className="muted small">by {u.decidedBy}</p>}</td>
                   <td>
                     <div className="row-actions">
                       {u.status !== "verified" && (
@@ -126,7 +130,8 @@ export default function Verification() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
