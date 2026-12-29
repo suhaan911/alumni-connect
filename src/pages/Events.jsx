@@ -72,6 +72,9 @@ export default function Events() {
             const dt = new Date(e.date + "T00:00:00");
             return (
               <div className="card event-card" key={e.id}>
+                {e.banner && (
+                  <img src={e.banner} alt={e.name} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 12, marginBottom: 12 }} />
+                )}
                 <div className="event-top">
                   <div className="event-date">
                     <b>{dt.toLocaleDateString("en-IN", { month: "short" })}</b>

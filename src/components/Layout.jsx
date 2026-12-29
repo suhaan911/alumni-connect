@@ -34,13 +34,13 @@ const menus = {
     { to: "/shortlist", label: "Shortlist", icon: Bookmark },
     { to: "/events", label: "Events", icon: CalendarDays },
     { to: "/invitations", label: "Invitations", icon: Mail },
-    { to: "/account", label: "Profile", icon: User },
+    { to: "/profile", label: "Profile", icon: User },
   ],
   hod: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/hod/monitoring", label: "Monitoring", icon: Activity },
     { to: "/hod/workshops", label: "Workshops", icon: Presentation },
-    { to: "/account", label: "Account", icon: User },
+    { to: "/profile", label: "Profile", icon: User },
   ],
   admin: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -48,7 +48,7 @@ const menus = {
     { to: "/moderation", label: "Moderation", icon: FileWarning },
     { to: "/manage-faculty", label: "Faculty", icon: UserCog },
     { to: "/guest-overview", label: "Invitations", icon: Mail },
-    { to: "/account", label: "Account", icon: User },
+    { to: "/profile", label: "Profile", icon: User },
   ],
 };
 

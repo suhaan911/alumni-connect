@@ -63,6 +63,32 @@ export function AuthProvider({ children }) {
     return { ok: true, user: newUser };
   };
 
+  const socialLogin = (email, name) => {
+    const clean = email.trim().toLowerCase();
+    const existing = users.find((x) => x.email.toLowerCase() === clean);
+    if (existing) {
+      if (existing.status === "disabled") {
+        return { ok: false, error: "This account has been deactivated. Please contact the administrator." };
+      }
+      setUserId(existing.id);
+      localStorage.setItem("ac_session", String(existing.id));
+      return { ok: true, user: existing };
+    }
+    const id = Date.now();
+    const newUser = {
+      id,
+      name: name?.trim() || clean.split("@")[0],
+      email: clean,
+      password: "",
+      role: "student",
+      status: "verified",
+    };
+    setUsers((prev) => [...prev, newUser]);
+    setUserId(id);
+    localStorage.setItem("ac_session", String(id));
+    return { ok: true, user: newUser };
+  };
+
   const logout = () => {
     setSessionId(null);
     localStorage.removeItem("ac_session");
@@ -123,7 +149,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider
       value={{
-        user, users, login, register, logout, setUserStatus,
+        user, users, login, socialLogin, register, logout, setUserStatus,
         updateAccount, changePassword, addFaculty, resetPassword, setAccountDisabled,
         convertUsersToAlumni,
       }}

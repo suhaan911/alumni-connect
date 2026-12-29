@@ -23,10 +23,15 @@ function Chips({ title, items, tone }) {
 
 export default function Profile() {
   const { user } = useAuth();
-  const { alumni, students, requests } = useData();
+  const { alumni, students, requests, events } = useData();
   const isAlumni = user.role === "alumni";
-  const p = (isAlumni ? alumni : students).find((x) => x.id === user.id);
+  const isStaff = ["faculty", "hod", "admin"].includes(user.role);
+  const p = isStaff ? user : (isAlumni ? alumni : students).find((x) => x.id === user.id);
   const [tab, setTab] = useState("achievements");
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  const completedEvents = isStaff
+    ? events.filter((e) => e.facultyId === user.id && e.date < todayStr).sort((a, b) => b.date.localeCompare(a.date))
+    : [];
 
   const mine = requests.filter((r) => (isAlumni ? r.alumniId : r.studentId) === user.id);
   const ratings = mine.filter((r) => r.feedback).map((r) => r.feedback.rating);
@@ -45,9 +50,12 @@ export default function Profile() {
         [mine.filter((r) => r.status === "accepted").length, "Accepted"],
       ];
 
-  const headline = isAlumni
-    ? p?.role ? `${p.role}${p.company ? ` at ${p.company}` : ""}` : "Recent Graduate"
-    : p?.branch ? `${p.year ? p.year + " · " : ""}${p.branch}` : "Student";
+  const staffLabel = user.role === "hod" ? "Head of Department" : user.role === "faculty" ? "Faculty" : "Administrator";
+  const headline = isStaff
+    ? (p?.designation ? `${p.designation}${p.department ? ` · ${p.department}` : ""}` : p?.department || staffLabel)
+    : isAlumni
+      ? p?.role ? `${p.role}${p.company ? ` at ${p.company}` : ""}` : "Recent Graduate"
+      : p?.branch ? `${p.year ? p.year + " · " : ""}${p.branch}` : "Student";
 
   return (
     <div className="pf">
@@ -70,9 +78,11 @@ export default function Profile() {
               {isAlumni && p?.verified && <BadgeCheck size={20} className="pf-verified" aria-label="Verified" />}
             </div>
             <p className="pf-handle">@{handleFromEmail(user.email)}</p>
-            <ul className="pf-stats">
-              {stats.map(([n, l]) => <li key={l}><strong>{n}</strong><span>{l}</span></li>)}
-            </ul>
+            {!isStaff && (
+              <ul className="pf-stats">
+                {stats.map(([n, l]) => <li key={l}><strong>{n}</strong><span>{l}</span></li>)}
+              </ul>
+            )}
             <p className="pf-headline">{headline}</p>
             <p className="pf-bio">{p?.bio || (p ? "No bio yet. Tap Edit Profile to add one." : "Your profile is not set up yet.")}</p>
             <div className="pf-links">
@@ -88,7 +98,25 @@ export default function Profile() {
         <Link to="/profile/edit" className="btn btn-primary pf-edit"><Pencil size={16} /> Edit Profile</Link>
       </div>
 
-      {(
+      {isStaff && completedEvents.length > 0 && (
+        <div style={{ marginTop: 20 }}>
+          <h2 style={{ marginBottom: 12, fontSize: "1.1rem" }}>Completed Events ({completedEvents.length})</h2>
+          <div className="pf-grid">
+            {completedEvents.map((e) => (
+              <div className="card" key={e.id} style={{ padding: 14 }}>
+                {e.banner && (
+                  <img src={e.banner} alt={e.name} style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, marginBottom: 10 }} />
+                )}
+                <strong>{e.name}</strong>
+                <p className="muted small" style={{ marginTop: 4 }}>{e.date} · {e.venue}</p>
+                {e.description && <p className="small" style={{ marginTop: 6 }}>{e.description}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!isStaff && (
         <div className="pf-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "achievements"} className={tab === "achievements" ? "active" : ""} onClick={() => setTab("achievements")}>
             <Grid3x3 size={16} /> {isAlumni ? "Achievements" : "Posts"}
