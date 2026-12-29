@@ -27,7 +27,7 @@ export default function HodDashboard() {
   const studentsHelped = new Set(
     requests.filter((r) => r.status === "accepted" || r.status === "completed").map((r) => r.studentId)
   ).size;
-  const pendingAlumni = users.filter((u) => u.role === "alumni" && u.status === "pending");
+  const pendingAlumni = users.filter((u) => u.role === "alumni" && u.status === "verified" && u.hodStatus === "pending");
   const pendingWs = workshops.filter((w) => w.status === "pending");
   const top = [...rows].sort((x, y) => y.s.totalHours - x.s.totalHours).slice(0, 6).filter((r) => r.s.totalHours > 0);
 
@@ -47,13 +47,13 @@ export default function HodDashboard() {
 
       <div className="dash-grid">
         <div className="card">
-          <CardHead title="Needs your approval: alumni" to="/verification" linkText="Open approvals" />
+          <CardHead title="Needs your approval: alumni" to="/hod/alumni" linkText="Open approvals" />
           {pendingAlumni.length === 0 ? (
             <p className="muted">No alumni are waiting for approval.</p>
           ) : (
             <div className="mini-list">
               {pendingAlumni.slice(0, 5).map((u) => (
-                <Link key={u.id} to="/verification" className="mini-row">
+                <Link key={u.id} to="/hod/alumni" className="mini-row">
                   <Avatar name={u.name} size={42} />
                   <div className="mini-text">
                     <strong>{u.name}</strong>

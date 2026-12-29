@@ -29,6 +29,7 @@ import Events from "./pages/Events";
 import FacultyInvitations from "./pages/FacultyInvitations";
 import GuestInvitations from "./pages/GuestInvitations";
 import ManageFaculty from "./pages/ManageFaculty";
+import AlumniApproval from "./pages/AlumniApproval";
 import AlumniMonitoring from "./pages/AlumniMonitoring";
 import WorkshopApprovals from "./pages/WorkshopApprovals";
 import MyWorkshops from "./pages/MyWorkshops";
@@ -77,11 +78,12 @@ export default function App() {
                   <Route path="/my-workshops" element={guard(["alumni"], <MyWorkshops />)} />
 
                   {/* Head of Department */}
+                  <Route path="/hod/alumni" element={guard(["hod"], <AlumniApproval />)} />
                   <Route path="/hod/monitoring" element={guard(["hod"], <AlumniMonitoring />)} />
                   <Route path="/hod/workshops" element={guard(["hod"], <WorkshopApprovals />)} />
 
                   {/* Admin */}
-                  <Route path="/verification" element={guard(["admin", "hod"], <Verification />)} />
+                  <Route path="/verification" element={guard(["admin"], <Verification />)} />
                   <Route path="/moderation" element={guard(["admin"], <Moderation />)} />
                   <Route path="/manage-faculty" element={guard(["admin"], <ManageFaculty />)} />
                   <Route path="/guest-overview" element={guard(["admin"], <AdminInvitations />)} />

@@ -26,10 +26,11 @@ export default function Verification() {
   const confirm = () => {
     const { user: u, type } = action;
     if (type === "approve") {
+      // Step 1 of 2: the admin verifies the account, then the HOD gives the final approval
       setUserStatus(u.id, "verified");
-      updateAccount(u.id, { decidedBy: me.name, decidedAt: new Date().toLocaleDateString("en-CA") });
-      setAlumniVerified(u.id, true);
-      toast(`${u.name} approved`);
+      updateAccount(u.id, { decidedBy: me.name, decidedAt: new Date().toLocaleDateString("en-CA"), hodStatus: "pending" });
+      setAlumniVerified(u.id, false);
+      toast(`${u.name} verified. Waiting for HOD approval`);
     } else if (type === "reject") {
       setUserStatus(u.id, "rejected");
       updateAccount(u.id, { decidedBy: me.name, decidedAt: new Date().toLocaleDateString("en-CA") });
@@ -114,7 +115,7 @@ export default function Verification() {
                   </td>
                   <td>{u.company || prof?.company || "—"}</td>
                   <td>{u.gradYear || prof?.gradYear || "—"}</td>
-                  <td><span className={`badge ${BADGE[u.status]}`}>{TAB_LABELS[u.status]}</span>{u.decidedBy && <p className="muted small">by {u.decidedBy}</p>}</td>
+                  <td><span className={`badge ${BADGE[u.status]}`}>{TAB_LABELS[u.status]}</span>{u.decidedBy && <p className="muted small">by {u.decidedBy}</p>}{u.hodStatus === "pending" && <p className="muted small">Awaiting HOD</p>}{u.hodStatus === "approved" && <p className="muted small">HOD approved</p>}{u.hodStatus === "rejected" && <p className="muted small">HOD rejected</p>}</td>
                   <td>
                     <div className="row-actions">
                       {u.status !== "verified" && (
@@ -148,7 +149,7 @@ export default function Verification() {
           }
           message={
             action.type === "approve"
-              ? `${action.user.name} will become visible to students and can start mentoring.`
+              ? `${action.user.name} will be verified and sent to the HOD for final approval. They become visible to students after the HOD approves.`
               : action.type === "reject"
                 ? `${action.user.name} will not be able to use the platform.`
                 : `${action.user.name} will be converted to a verified Alumni account and their existing profile details will be carried over.`

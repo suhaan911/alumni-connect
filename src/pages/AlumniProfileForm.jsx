@@ -23,7 +23,7 @@ export default function AlumniProfileForm() {
       id: user.id, name: user.name, company: "", role: "", industry: "", gradYear: 2022,
       branch: "", experience: 1, skills: [], expertise: [], topics: [],
       availability: "available", guestAvailability: "available", hoursPerWeek: 2, bio: "",
-      verified: user.status === "verified", photo: "", linkedinUrl: "", achievements: [],
+      verified: user.status === "verified" && user.hodStatus !== "pending", photo: "", linkedinUrl: "", achievements: [],
     }
   );
   const [errors, setErrors] = useState({});
