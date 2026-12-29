@@ -107,6 +107,12 @@ html[data-theme="dark"] #root :is(.chat-item,a.mini-row,.table tbody tr,.notif-i
 .social-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .social-btn{display:grid;place-items:center;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15);transition:transform .2s ease,box-shadow .2s ease}
 .social-btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+
+/* Transparent frosted-glass modal (portaled to document.body) */
+html[data-theme="dark"] .modal{background:rgba(22,12,20,.52)!important;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.5)}
+html[data-theme="light"] .modal{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 24px 60px rgba(74,6,24,.22)}
+.modal .btn-primary{background:linear-gradient(180deg,#a3173f,#6a0d29);border:1px solid var(--gold);color:#fff}
+.modal .btn-outline{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);color:inherit}
 html[data-theme="dark"] #root .hero::after,html[data-theme="dark"] .hero::after{background:#7a0f2e;opacity:.35}
 html[data-theme="light"] #root .hero::after{background:#e0b04b;opacity:.35}
 html[data-theme="light"] #root .hero::before{background:#a3173f;opacity:.25}
