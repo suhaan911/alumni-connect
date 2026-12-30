@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { seedAlumni, seedStudents, seedRequests, seedMessages, seedOpportunities } from "../data/seedData";
+import { seedAlumni, seedStudents, seedOpportunities } from "../data/seedData";
 import { seedInvitations } from "../data/faculty";
 import { seedEvents, migrateInvitations } from "../data/events";
 import { seedWorkshops } from "../data/workshops";
@@ -43,8 +43,8 @@ export function DataProvider({ children }) {
   };
   const [alumni, setAlumni] = useState(() => load("ac2_alumni", demo(seedAlumni)));
   const [students, setStudents] = useState(() => load("ac2_students", demo(seedStudents)));
-  const [requests, setRequests] = useState(() => load("ac2_requests", demo(seedRequests)));
-  const [messages, setMessages] = useState(() => load("ac2_messages", demo(seedMessages)));
+  const [requests, setRequests] = useState(() => []);
+  const [messages, setMessages] = useState(() => []);
   const [opportunities, setOpportunities] = useState(() => load("ac2_opps", demo(seedOpportunities)));
   const [workshops, setWorkshops] = useState(() => load("ac2_workshops", demo(seedWorkshops)));
   const [shortlist, setShortlist] = useState(() => load("ac2_shortlist", []));
@@ -58,11 +58,6 @@ export function DataProvider({ children }) {
 
   useEffect(() => save("ac2_alumni", alumni), [alumni]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => save("ac2_students", students), [students]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => localStorage.setItem("ac2_requests", JSON.stringify(requests)), [requests]);
-  useEffect(() => {
-    try { localStorage.setItem("ac2_messages", JSON.stringify(messages)); }
-    catch { /* browser storage full: the chat still works until the page is reloaded */ }
-  }, [messages]);
   useEffect(() => localStorage.setItem("ac2_opps", JSON.stringify(opportunities)), [opportunities]);
   useEffect(() => localStorage.setItem("ac2_invites", JSON.stringify(invitations)), [invitations]);
   useEffect(() => localStorage.setItem("ac2_events", JSON.stringify(events)), [events]);
@@ -78,7 +73,58 @@ export function DataProvider({ children }) {
     }
   }, [toast]);
 
+  const pushStudentProfile = useCallback(async (p) => {
+    const { error } = await supabase.from("student_profiles").upsert({ id: p.id, data: p });
+    if (error) {
+      console.error(error);
+      toast("Could not save the student profile online.", "error");
+    }
+  }, [toast]);
+
   const userId = user?.id;
+  const knownMessages = useRef(new Map());
+
+  // Requests, chat and student profiles are re-read every few seconds
+  const refresh = useCallback(async () => {
+    const [reqs, ids, studs] = await Promise.all([
+      supabase.from("requests").select("data").order("id", { ascending: false }),
+      supabase.from("messages").select("id"),
+      supabase.from("student_profiles").select("id, data"),
+    ]);
+    if (reqs.data) setRequests(reqs.data.map((r) => r.data));
+    if (studs.data) {
+      const online = new Map(studs.data.map((r) => [r.id, r.data]));
+      setStudents((prev) => [...prev.filter((x) => !online.has(x.id)), ...online.values()]);
+    }
+    if (ids.data) {
+      // only download messages we don't have yet (photos and files can be large)
+      const fresh = ids.data.map((r) => r.id).filter((id) => !knownMessages.current.has(id));
+      if (fresh.length) {
+        const res = await supabase.from("messages").select("id, data").in("id", fresh);
+        res.data?.forEach((r) => knownMessages.current.set(r.id, r.data));
+        setMessages([...knownMessages.current.values()].sort((x, y) => x.time.localeCompare(y.time)));
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    const mine = load("ac2_students", []).find((x) => x.id === userId);
+    if (mine) {
+      supabase.from("student_profiles").select("id").eq("id", userId).then(({ data }) => {
+        if (data && !data.length) pushStudentProfile(mine);
+      });
+    }
+    refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => {
+      clearInterval(timer);
+      knownMessages.current.clear();
+      setRequests([]);
+      setMessages([]);
+    };
+  }, [userId, refresh, pushStudentProfile]);
+
   useEffect(() => {
     if (!userId) return;
     supabase.from("alumni_profiles").select("id, data").then(({ data, error }) => {
@@ -98,7 +144,10 @@ export function DataProvider({ children }) {
   });
 
   // ---- These functions are what the Flask API will replace later ----
-  const saveStudentProfile = (p) => upsert(setStudents, p);
+  const saveStudentProfile = (p) => {
+    upsert(setStudents, p);
+    pushStudentProfile(p);
+  };
   const saveAlumniProfile = (p) => {
     upsert(setAlumni, p);
     pushAlumniProfile(p);
@@ -191,12 +240,31 @@ export function DataProvider({ children }) {
       status: "pending", createdAt: today(), feedback: null,
     };
     setRequests((prev) => [req, ...prev]);
+    supabase.from("requests").insert({ id: req.id, student_id: studentId, alumni_id: alumniId, data: req })
+      .then(({ error }) => {
+        if (!error) return;
+        console.error(error);
+        toast("The request could not be sent. Please try again.", "error");
+        refresh();
+      });
     return { ok: true };
   };
 
+  const changeRequest = async (id, patch) => {
+    const current = requests.find((r) => r.id === id);
+    if (!current) return;
+    const next = { ...current, ...patch };
+    setRequests((prev) => prev.map((r) => (r.id === id ? next : r)));
+    const { error } = await supabase.from("requests").update({ data: next }).eq("id", id);
+    if (error) {
+      console.error(error);
+      toast("Could not update the request.", "error");
+      refresh();
+    }
+  };
+
   // extra can carry details such as the hours spent when a request is completed
-  const updateRequestStatus = (id, status, extra = {}) =>
-    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status, ...extra } : r)));
+  const updateRequestStatus = (id, status, extra = {}) => changeRequest(id, { status, ...extra });
 
   // ---- Workshops: alumni propose, the HOD approves or rejects ----
   const addWorkshop = (w) =>
@@ -210,14 +278,18 @@ export function DataProvider({ children }) {
   const decideWorkshop = (id, status, note, by) =>
     setWorkshops((prev) => prev.map((x) => (x.id === id ? { ...x, status, note, decidedBy: by, decidedAt: today() } : x)));
 
-  const submitFeedback = (id, rating, comment) =>
-    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, feedback: { rating, comment } } : r)));
+  const submitFeedback = (id, rating, comment) => changeRequest(id, { feedback: { rating, comment } });
 
-  const sendMessage = (requestId, senderId, text, image = "", file = null) =>
-    setMessages((prev) => [
-      ...prev,
-      { id: Date.now() + Math.random(), requestId, senderId, text, image, file, time: new Date().toISOString() },
-    ]);
+  const sendMessage = async (requestId, senderId, text, image = "", file = null) => {
+    const msg = { id: Date.now() + Math.random(), requestId, senderId, text, image, file, time: new Date().toISOString() };
+    setMessages((prev) => [...prev, msg]);
+    const { error } = await supabase.from("messages").insert({ id: msg.id, request_id: requestId, data: msg });
+    if (error) {
+      console.error(error);
+      setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      toast("Message not sent.", "error");
+    }
+  };
 
   const addOpportunity = (o) =>
     setOpportunities((prev) => [{ ...o, id: Date.now(), createdAt: today() }, ...prev]);
@@ -284,10 +356,13 @@ export function DataProvider({ children }) {
       prev.map((s) => (s.facultyId === facultyId && s.alumniId === alumniId ? { ...s, note } : s))
     );
 
+  // graduated accounts no longer count as students
+  const sharedStudents = students.filter((x) => (users.find((u) => u.id === x.id)?.role ?? "student") === "student");
+
   return (
     <DataContext.Provider
       value={{
-        alumni: sharedAlumni, students, requests, messages, opportunities, invitations, shortlist, events, workshops,
+        alumni: sharedAlumni, students: sharedStudents, requests, messages, opportunities, invitations, shortlist, events, workshops,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified, graduateStudent,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
