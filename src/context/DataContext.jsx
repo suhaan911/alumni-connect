@@ -88,7 +88,7 @@ export function DataProvider({ children }) {
   const refresh = useCallback(async () => {
     const [reqs, ids, studs] = await Promise.all([
       supabase.from("requests").select("data").order("id", { ascending: false }),
-      supabase.from("messages").select("id"),
+      supabase.from("messages").select("mid:data->id"),
       supabase.from("student_profiles").select("id, data"),
     ]);
     if (reqs.data) setRequests(reqs.data.map((r) => r.data));
@@ -98,12 +98,22 @@ export function DataProvider({ children }) {
     }
     if (ids.data) {
       // only download messages we don't have yet (photos and files can be large)
-      const fresh = ids.data.map((r) => r.id).filter((id) => !knownMessages.current.has(id));
-      if (fresh.length) {
-        const res = await supabase.from("messages").select("id, data").in("id", fresh);
-        res.data?.forEach((r) => knownMessages.current.set(r.id, r.data));
-        setMessages([...knownMessages.current.values()].sort((x, y) => x.time.localeCompare(y.time)));
+      const fresh = ids.data.map((r) => r.mid).filter((id) => !knownMessages.current.has(id));
+      for (let i = 0; i < fresh.length; i += 50) {
+        const res = await supabase.from("messages").select("data").in("id", fresh.slice(i, i + 50));
+        if (res.error) console.error(res.error);
+        res.data?.forEach((r) => knownMessages.current.set(r.data.id, r.data));
       }
+      if (fresh.length) {
+        // merge, so a message already on screen is never dropped
+        setMessages((prev) => {
+          const all = new Map(prev.map((m) => [m.id, m]));
+          knownMessages.current.forEach((m, id) => all.set(id, m));
+          return [...all.values()].sort((x, y) => x.time.localeCompare(y.time));
+        });
+      }
+    } else {
+      console.error(ids.error);
     }
   }, []);
 
