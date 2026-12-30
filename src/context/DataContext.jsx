@@ -7,6 +7,7 @@ import { USE_MOCK_DATA } from "../data/config";
 import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
 import { buildAlumniFromStudent, isDegreeComplete } from "../services/graduation";
+import { supabase } from "../services/supabaseClient";
 
 const DataContext = createContext(null);
 const demo = (seed) => (USE_MOCK_DATA ? seed : []);
@@ -68,9 +69,40 @@ export function DataProvider({ children }) {
   useEffect(() => localStorage.setItem("ac2_workshops", JSON.stringify(workshops)), [workshops]);
   useEffect(() => localStorage.setItem("ac2_shortlist", JSON.stringify(shortlist)), [shortlist]);
 
+  // ---- Alumni profiles are shared through Supabase ----
+  const pushAlumniProfile = useCallback(async (p) => {
+    const { error } = await supabase.from("alumni_profiles").upsert({ id: p.id, data: p });
+    if (error) {
+      console.error(error);
+      toast("Could not save the alumni profile online.", "error");
+    }
+  }, [toast]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from("alumni_profiles").select("id, data").then(({ data, error }) => {
+      if (error) return console.error(error);
+      const online = new Map(data.map((r) => [r.id, r.data]));
+      // upload this user's own profile if it only exists in this browser
+      const mine = load("ac2_alumni", []).find((a) => a.id === userId);
+      if (mine && !online.has(userId)) pushAlumniProfile(mine);
+      setAlumni((prev) => [...prev.filter((a) => !online.has(a.id)), ...online.values()]);
+    });
+  }, [userId, pushAlumniProfile]);
+
+  // "verified" follows the account status, so it is the same on every device
+  const sharedAlumni = alumni.map((a) => {
+    const acct = users.find((u) => u.id === a.id);
+    return acct ? { ...a, verified: acct.status === "verified" } : a;
+  });
+
   // ---- These functions are what the Flask API will replace later ----
   const saveStudentProfile = (p) => upsert(setStudents, p);
-  const saveAlumniProfile = (p) => upsert(setAlumni, p);
+  const saveAlumniProfile = (p) => {
+    upsert(setAlumni, p);
+    pushAlumniProfile(p);
+  };
   const setAlumniVerified = (id, verified) =>
     setAlumni((prev) => prev.map((a) => (a.id === id ? { ...a, verified } : a)));
 
@@ -95,8 +127,9 @@ export function DataProvider({ children }) {
     setStudents((prev) => prev.filter((s) => s.id !== id));
     convertUsersToAlumni([{ id, gradYear: built.gradYear }]);
     notifiedGradRef.current.add(id);
+    if (id === user?.id) pushAlumniProfile(built);
     return { ok: true, alumnus: built };
-  }, [students, users, convertUsersToAlumni]);
+  }, [students, users, user, convertUsersToAlumni, pushAlumniProfile]);
 
   // Automatically convert students whose expected graduation date has passed
   useEffect(() => {
@@ -254,7 +287,7 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        alumni, students, requests, messages, opportunities, invitations, shortlist, events, workshops,
+        alumni: sharedAlumni, students, requests, messages, opportunities, invitations, shortlist, events, workshops,
         saveStudentProfile, saveAlumniProfile, setAlumniVerified, graduateStudent,
         sendRequest, updateRequestStatus, submitFeedback, sendMessage,
         addOpportunity, updateOpportunity, deleteOpportunity,
