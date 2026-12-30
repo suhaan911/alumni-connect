@@ -46,7 +46,7 @@ export default function Messages() {
   const [zoom, setZoom] = useState("");
   const docRef = useRef(null);
   const fileRef = useRef(null);
-  const endRef = useRef(null);
+  const bodyRef = useRef(null);
 
   const isStudent = user.role === "student";
   const mine = requests.filter(
@@ -66,7 +66,9 @@ export default function Messages() {
   const active = convos.find((c) => c.req.id === activeId);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    // scroll only the message area, never the whole chat box or page
+    const box = bodyRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [active?.msgs.length, activeId]);
 
   const pickPhoto = async (e) => {
@@ -152,7 +154,7 @@ export default function Messages() {
                 <StatusBadge status={active.req.status} />
               </div>
 
-              <div className="chat-body">
+              <div className="chat-body" ref={bodyRef}>
                 {active.msgs.length === 0 && <p className="muted" style={{ textAlign: "center" }}>Say hello 👋</p>}
                 {active.msgs.map((m) => (
                   <div key={m.id} className={"bubble " + (m.senderId === user.id ? "me" : "them")}>
@@ -171,7 +173,6 @@ export default function Messages() {
                     <span>{fmtTime(m.time)}</span>
                   </div>
                 ))}
-                <div ref={endRef} />
               </div>
 
               {active.req.status === "accepted" ? (

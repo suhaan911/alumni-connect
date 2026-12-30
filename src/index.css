@@ -666,3 +666,10 @@ a.user-chip:hover{background:var(--bg)}
 .ws-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem}
 .reject-note{margin-top:6px;padding:8px 12px;border-radius:10px;background:rgba(220,38,38,.08);font-size:.88rem}
 .table th.num{white-space:nowrap}
+
+/* chat: only the message list and chat list scroll */
+.chat-layout { height: calc(100vh - 230px) !important; min-height: 360px; }
+.chat-layout .chat-list { min-height: 0; max-height: 100%; overflow-y: auto; }
+.chat-layout .chat-window { min-height: 0; max-height: 100%; }
+.chat-layout.open .chat-window { display: flex; flex-direction: column; }
+.chat-layout .chat-body { flex: 1; min-height: 0; overflow-y: auto; }
