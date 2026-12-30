@@ -50,7 +50,7 @@ export default function Account() {
     toast("Profile updated");
   };
 
-  const savePassword = (e) => {
+  const savePassword = async (e) => {
     e.preventDefault();
     const err = {};
     if (!pw.current) err.current = "Enter your current password";
@@ -60,7 +60,7 @@ export default function Account() {
     setPwErrors(err);
     if (Object.keys(err).length) return;
 
-    const res = changePassword(user.id, pw.current, pw.next);
+    const res = await changePassword(user.id, pw.current, pw.next);
     if (!res.ok) return setPwErrors({ current: res.error });
     setPw({ current: "", next: "", confirm: "" });
     toast("Password changed");
