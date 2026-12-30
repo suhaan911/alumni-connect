@@ -287,7 +287,9 @@ export function DataProvider({ children }) {
     if (error) {
       console.error(error);
       setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-      toast("Message not sent.", "error");
+      toast(`Message not sent: ${error.message}`, "error");
+    } else {
+      knownMessages.current.set(msg.id, msg);
     }
   };
 
@@ -357,7 +359,14 @@ export function DataProvider({ children }) {
     );
 
   // graduated accounts no longer count as students
-  const sharedStudents = students.filter((x) => (users.find((u) => u.id === x.id)?.role ?? "student") === "student");
+  const profiled = students.filter((x) => (users.find((u) => u.id === x.id)?.role ?? "student") === "student");
+  // students who haven't filled a profile still need their name shown to others
+  const sharedStudents = [
+    ...profiled,
+    ...users
+      .filter((u) => u.role === "student" && u.id !== user?.id && !profiled.some((x) => x.id === u.id))
+      .map((u) => ({ id: u.id, name: u.name, email: u.email, gradYear: u.gradYear, skills: [], interests: [] })),
+  ];
 
   return (
     <DataContext.Provider
